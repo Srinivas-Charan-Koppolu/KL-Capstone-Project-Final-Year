@@ -1,0 +1,1790 @@
+# ARCHITECTURAL DESIGN AND IMPLEMENTATION ALGORITHM
+## Low-Latency Multilingual Speech Translation Engine for Real-Time Video Conferencing
+
+---
+
+# 1. PROJECT OBJECTIVE
+
+Develop a low-latency, concurrent, one-to-many speech translation system that can be integrated into a real-time multilingual video-conferencing application.
+
+The system accepts independent English audio chunks from multiple participants in a meeting room, converts each audio chunk into text, translates the text into all languages required by the participants, synthesizes translated speech, and produces language-specific audio outputs.
+
+Each output must maintain its association with the original participant, audio chunk, room, sequence number, and capture timestamp.
+
+### Primary objective
+
+Minimize the time between receiving a complete audio chunk at the backend and making its translated audio outputs available.
+
+**Target backend processing latency: Less than 2 seconds**, as an engineering objective to be measured and optimized.
+
+### Secondary objectives
+
+1. Support multiple participants sending audio simultaneously.
+2. Perform speech recognition only once per incoming audio chunk.
+3. Translate one transcript into multiple languages using one multilingual translation request.
+4. Generate multiple target-language audio outputs concurrently.
+5. Preserve timestamps and source-chunk identification.
+6. Route outputs according to participants' language preferences.
+7. Avoid unnecessary serialization of independent audio-processing jobs.
+8. Support realistic concurrent testing through a simulated meeting interface.
+
+---
+
+# 2. SYSTEM SCOPE AND CONSTRAINTS
+
+## 2.1 Current implementation scope
+
+| Parameter | Current requirement |
+|---|---|
+| Input modality | Audio |
+| Input speech language | English |
+| Output modality | Translated audio and corresponding text |
+| Number of input participants | Multiple |
+| Number of target languages | Multiple |
+| ASR service | Existing Whisper implementation using pywhispercpp |
+| Translation service | OpenRouter API |
+| Translation model | GPT-4o-mini, configurable through environment variables |
+| TTS service | Microsoft Edge TTS |
+| Backend | Python and Flask |
+| Real-time communication | Flask-SocketIO |
+| Frontend | HTML, CSS and JavaScript |
+| Room management | Existing in-memory RoomManager |
+| Database | Not required for the current prototype |
+| Video processing | Outside the current implementation scope |
+| Audio compression/decompression | Handled by the conferencing infrastructure; input to our module is assumed to be a usable audio file or byte stream |
+| Main optimization | Processing latency and concurrent throughput |
+
+## 2.2 Explicitly excluded from the current implementation
+
+The following features are not necessary to implement the current translation module:
+
+- Video compression.
+- Video decompression.
+- Video encoding and decoding.
+- Video frame merging.
+- Video synchronization algorithms.
+- Actual WebRTC SFU or MCU implementation.
+- Construction of production video/audio media packets.
+- Deployment of our own translation LLM.
+- Training a new ASR, translation, or TTS model.
+- Multiple source-language recognition.
+
+These can be considered in later versions or handled by the larger conferencing infrastructure.
+
+## 2.3 Important distinction
+
+Our application will simulate the conferencing environment sufficiently to test:
+
+- Multiple participants.
+- Multiple rooms.
+- Simultaneous microphone input.
+- Different target-language preferences.
+- Independent incoming audio chunks.
+- Timestamp preservation.
+- Concurrent backend processing.
+- Language-specific result distribution.
+
+However, a browser-based simulation cannot prove that the system is fully integrated with a production WebRTC conferencing server. That requires a later integration test.
+
+---
+
+# 3. OVERALL SYSTEM ARCHITECTURE
+
+The system consists of five major layers.
+
+## Layer 1: Frontend — Meeting Simulator
+
+Responsibilities:
+
+- Create or join a meeting room.
+- Register a participant.
+- Select the preferred target language.
+- Capture microphone audio.
+- Generate audio chunks.
+- Assign chunk numbers and capture timestamps.
+- Send audio and metadata to the backend.
+- Display incoming and outgoing activity.
+- Play the received translated audio.
+
+## Layer 2: Backend Input and Room Management
+
+Responsibilities:
+
+- Receive incoming audio chunks.
+- Validate the participant and room.
+- Identify the participant's target language.
+- Obtain the unique target-language list for the room.
+- Capture a snapshot of the required languages for the current chunk.
+- Assign a unique processing job ID.
+- Submit the job to the processing system.
+
+## Layer 3: Speech Translation Engine
+
+Responsibilities:
+
+- Audio validation and preprocessing.
+- English speech recognition using Whisper.
+- Multilingual text translation using OpenRouter.
+- Concurrent speech synthesis using Edge TTS.
+- Output validation and mapping.
+
+## Layer 4: Result Management and Routing
+
+Responsibilities:
+
+- Preserve source-chunk metadata.
+- Associate each translated audio output with its language.
+- Identify the participants subscribed to each language.
+- Return completed language-specific results.
+- Handle partial failures.
+
+## Layer 5: Conferencing Integration Interface
+
+Responsibilities:
+
+- Provide translated audio and metadata to the larger conferencing infrastructure.
+- Allow the conferencing infrastructure to combine the appropriate audio and video streams.
+- Support downstream synchronization and distribution.
+
+For the current prototype, Layer 5 will be represented by a simulated output interface. Actual media packet construction is outside our scope.
+
+---
+
+# 4. END-TO-END ARCHITECTURAL FLOW
+
+The complete processing flow is:
+
+```text
+                 FRONTEND: MEETING SIMULATOR
+                              |
+                              v
+                   Create / Join Meeting Room
+                              |
+                              v
+                   Register Participant
+                              |
+                              v
+                 Select Preferred Language
+                              |
+                              v
+                  Capture Microphone Audio
+                              |
+                              v
+                   Divide Audio into Chunks
+                              |
+                              v
+              Assign Chunk ID and Capture Timestamp
+                              |
+                              v
+                    Send Audio to Backend
+                              |
+                              v
+                 BACKEND: INPUT HANDLER
+                              |
+                              v
+                  Validate Audio and Metadata
+                              |
+                              v
+                   Validate Room and User
+                              |
+                              v
+               Obtain Required Target Languages
+                              |
+                              v
+                 Create Independent Audio Job
+                              |
+                              v
+                   BOUNDED JOB PROCESSING
+                              |
+                              v
+                   AUDIO PREPROCESSING
+                              |
+                              v
+                       WHISPER ASR
+                              |
+                              v
+                  ENGLISH TRANSCRIPT
+                              |
+                              v
+                 OPENROUTER TRANSLATION
+                              |
+                              v
+              MULTILINGUAL TRANSLATION RESULT
+                              |
+                              v
+                 CONCURRENT EDGE TTS
+                              |
+                  +-----------+-----------+
+                  |           |           |
+                  v           v           v
+                Telugu      Hindi       Tamil
+                  |           |           |
+                  v           v           v
+               Audio A     Audio B     Audio C
+                  |           |           |
+                  +-----------+-----------+
+                              |
+                              v
+                   OUTPUT MAPPING AND VALIDATION
+                              |
+                              v
+                   PRESERVE ORIGINAL METADATA
+                              |
+                              v
+                   LANGUAGE-BASED ROUTING
+                              |
+                              v
+                  SEND TO MEETING SIMULATOR
+                              |
+                              v
+                 DISPLAY AND PLAY TRANSLATED AUDIO
+```
+
+Every incoming audio chunk follows this flow independently.
+
+If three participants send audio simultaneously, three independent jobs are created.
+
+The jobs may share infrastructure and resources, but they must not share or overwrite one another's transcript, translations, audio outputs, or metadata.
+
+---
+
+# 5. FRONTEND ALGORITHM — MEETING SIMULATOR
+
+The frontend should behave like a simplified real video-conferencing application.
+
+It does not need actual video processing. It should simulate the relevant meeting and audio interactions accurately.
+
+## Step 1: Meeting room creation
+
+The frontend allows a user to:
+
+- Create a new meeting room.
+- Enter an existing meeting room ID.
+- Display the room ID.
+- View connected participants.
+
+Suggested function:
+
+```javascript
+createMeeting(roomId)
+```
+
+Parameters:
+
+- roomId: Unique meeting identifier.
+
+Backend event:
+
+```text
+create_room
+```
+
+Expected result:
+
+```json
+{
+  "room_id": "ROOM_101",
+  "success": true
+}
+```
+
+For the initial prototype, rooms may be created implicitly when the first participant registers. A separate room-creation endpoint is optional.
+
+## Step 2: Participant registration
+
+Each participant registers with:
+
+- Participant name.
+- Participant ID.
+- Meeting room ID.
+- Preferred target language.
+
+Suggested function:
+
+```javascript
+registerParticipant(participantData)
+```
+
+Parameters:
+
+```javascript
+{
+    participant_id: "USER_A",
+    participant_name: "Participant A",
+    room_id: "ROOM_101",
+    target_language: "te"
+}
+```
+
+Backend function:
+
+```python
+room_manager.register(
+    sid,
+    participant_name,
+    target_language,
+    room_id
+)
+```
+
+The backend maintains the participant and language information.
+
+## Step 3: Microphone capture
+
+Use browser APIs:
+
+```javascript
+navigator.mediaDevices.getUserMedia()
+```
+
+Required configuration:
+
+```javascript
+{
+    audio: true,
+    video: false
+}
+```
+
+The current version only needs audio capture.
+
+Use:
+
+- MediaStream.
+- AudioContext.
+- AudioWorklet where practical, or the existing ScriptProcessorNode initially.
+- AudioBuffer or an equivalent chunk representation.
+
+Do not change the current working capture implementation before establishing a baseline.
+
+## Step 4: Audio chunk generation
+
+Divide the captured audio into manageable chunks.
+
+Current implementation can retain approximately two-second chunks initially.
+
+Suggested function:
+
+```javascript
+generateAudioChunk(audioBuffer)
+```
+
+Parameters:
+
+- audioBuffer: Captured audio samples.
+- sampleRate: Actual audio sampling rate.
+- participantId: Sender identity.
+- roomId: Meeting identity.
+- sequenceNumber: Increasing chunk number.
+
+The audio chunk should preserve the capture time.
+
+Recommended metadata:
+
+```javascript
+{
+    room_id: "ROOM_101",
+    participant_id: "USER_A",
+    chunk_id: "USER_A_000001",
+    sequence_number: 1,
+    captured_at: 1795708801.100,
+    source_language: "en"
+}
+```
+
+Use a monotonic clock for elapsed-time measurements. Wall-clock timestamps should be used for cross-system time association, with clock synchronization handled by the conferencing infrastructure where necessary.
+
+## Step 5: Audio transmission
+
+Suggested function:
+
+```javascript
+sendAudioChunk(audioChunk, metadata)
+```
+
+Send:
+
+- Encoded audio bytes.
+- Room ID.
+- Participant ID.
+- Chunk ID.
+- Sequence number.
+- Capture timestamp.
+- Source language.
+- Any required format metadata.
+
+Existing Socket.IO event:
+
+```text
+audio_chunk
+```
+
+The current event name should be retained where possible.
+
+## Step 6: Receive translated results
+
+Existing events:
+
+```text
+chunk_result
+translated_chunk
+chunk_error
+room_status
+```
+
+The frontend should:
+
+- Identify the source participant.
+- Identify the original chunk.
+- Display the transcript.
+- Display the translated text.
+- Display the target language.
+- Decode or receive the translated audio.
+- Play the appropriate audio.
+- Preserve chronological ordering using capture timestamps.
+
+Suggested function:
+
+```javascript
+handleTranslatedChunk(result)
+```
+
+## Step 7: Audio playback
+
+Suggested function:
+
+```javascript
+playTranslatedAudio(audioData, language, chunkMetadata)
+```
+
+Maintain separate audio playback queues per language or participant as appropriate.
+
+The frontend should not assume that results arrive in the same order as their source chunks.
+
+---
+
+# 6. BACKEND ALGORITHM — INPUT AND ROOM MANAGEMENT
+
+This layer receives independent audio jobs and prepares them for translation.
+
+## Step 1: Receive incoming audio
+
+Suggested function:
+
+```python
+handle_audio_chunk(payload)
+```
+
+Parameters:
+
+```python
+{
+    "room_id": "ROOM_101",
+    "participant_id": "USER_A",
+    "chunk_id": "USER_A_000001",
+    "sequence_number": 1,
+    "captured_at": 1795708801.100,
+    "source_language": "en",
+    "audio_base64": "..."
+}
+```
+
+Responsibilities:
+
+1. Validate the incoming payload.
+2. Validate the audio encoding.
+3. Decode the audio bytes.
+4. Check audio size and format.
+5. Verify participant registration.
+6. Verify that the participant belongs to the specified room.
+
+Output:
+
+```python
+audio_bytes, metadata
+```
+
+## Step 2: Obtain target languages
+
+Suggested function:
+
+```python
+get_required_languages(room_id)
+```
+
+Input:
+
+```python
+room_id: str
+```
+
+Output:
+
+```python
+["te", "hi", "ta", "ml"]
+```
+
+This function should return unique language codes.
+
+For example, if five participants request:
+
+```text
+Telugu
+Hindi
+Tamil
+Telugu
+Malayalam
+```
+
+The returned language list should be:
+
+```python
+["te", "hi", "ta", "ml"]
+```
+
+We should not generate duplicate TTS audio for two participants requesting the same language.
+
+## Step 3: Obtain language subscribers
+
+Suggested function:
+
+```python
+get_recipients(room_id, language)
+```
+
+Parameters:
+
+- room_id: Meeting identifier.
+- language: Target language code.
+
+Output:
+
+```python
+["USER_A", "USER_D"]
+```
+
+This function identifies which participants should receive a particular language output.
+
+## Step 4: Create an independent processing job
+
+Suggested function:
+
+```python
+create_audio_job(audio_bytes, metadata, target_languages)
+```
+
+Input parameters:
+
+- audio_bytes.
+- metadata.
+- target_languages.
+
+Example job:
+
+```python
+{
+    "job_id": "JOB_000001",
+    "audio": audio_bytes,
+    "metadata": {
+        "room_id": "ROOM_101",
+        "participant_id": "USER_A",
+        "chunk_id": "USER_A_000001",
+        "sequence_number": 1,
+        "captured_at": 1795708801.100,
+        "source_language": "en"
+    },
+    "target_languages": ["te", "hi", "ta"]
+}
+```
+
+The job must be independent of other jobs.
+
+## Step 5: Submit to bounded processing
+
+Suggested component:
+
+```python
+AudioJobQueue
+```
+
+Responsibilities:
+
+- Accept incoming jobs.
+- Control the number of active processing tasks.
+- Prevent unlimited memory consumption.
+- Track pending jobs.
+- Track running jobs.
+- Handle overload and queue timeouts.
+
+For the prototype, use Python's `queue.Queue` with a controlled worker pool, or a suitable asynchronous queue architecture.
+
+Do not allow an unlimited number of incoming audio jobs to consume resources.
+
+---
+
+# 7. SPEECH TRANSLATION ENGINE — CORE ALGORITHM
+
+This is the main component of our project.
+
+Suggested main function:
+
+```python
+process_audio_job(job)
+```
+
+Input:
+
+```python
+{
+    "job_id": "JOB_000001",
+    "audio": audio_bytes,
+    "metadata": metadata,
+    "target_languages": ["te", "hi", "ta"]
+}
+```
+
+Output:
+
+```python
+{
+    "job_id": "JOB_000001",
+    "metadata": metadata,
+    "transcript": "Good morning everyone.",
+    "translations": {...},
+    "audio_by_language": {...},
+    "timings_ms": {...},
+    "status": "completed"
+}
+```
+
+The function coordinates the four major processing operations described below.
+
+## Stage 1: Audio preprocessing
+
+Service:
+
+- FFmpeg.
+
+Current implementation:
+
+- Receive audio bytes.
+- Convert to mono.
+- Convert to 16 kHz.
+- Convert to signed 16-bit PCM WAV.
+- Prepare audio for Whisper.
+
+Suggested function:
+
+```python
+preprocess_audio(audio_bytes, audio_format)
+```
+
+Parameters:
+
+- audio_bytes: Incoming audio.
+- audio_format: Input format.
+- sample_rate: Target sampling rate.
+- channels: Target channel count.
+- sample_format: Target sample representation.
+
+Recommended settings:
+
+```python
+{
+    "sample_rate": 16000,
+    "channels": 1,
+    "sample_format": "s16"
+}
+```
+
+Output:
+
+```python
+processed_audio
+```
+
+Optimization considerations:
+
+- Avoid unnecessary conversions.
+- Avoid repeated temporary-file creation where supported alternatives are available.
+- Reuse the existing conversion process until a faster alternative is verified.
+- Measure preprocessing separately.
+
+Do not assume that pywhispercpp accepts every in-memory audio representation. Verify the installed library's actual API before changing the input method.
+
+## Stage 2: Automatic speech recognition
+
+Service:
+
+- Existing Whisper model through pywhispercpp.
+
+Suggested function:
+
+```python
+transcribe_audio(processed_audio)
+```
+
+Parameters:
+
+- processed_audio.
+- source_language = "en".
+- configured Whisper model.
+- Optional transcription settings such as thread count.
+
+Output:
+
+```python
+{
+    "transcript": "Good morning everyone.",
+    "source_language": "en",
+    "asr_time_ms": 750
+}
+```
+
+Important rules:
+
+1. Perform ASR only once per incoming audio chunk.
+2. Do not repeat ASR for each target language.
+3. Keep source-language configuration fixed to English in this version.
+4. Preserve the original chunk ID.
+5. Handle empty or unintelligible transcripts.
+6. Verify thread-safety before enabling concurrent access to the shared Whisper model.
+
+## Stage 3: Multilingual text translation
+
+Service:
+
+- OpenRouter API.
+- Configured GPT-4o-mini model.
+
+Suggested function:
+
+```python
+translate_text(
+    transcript,
+    target_languages,
+    request_metadata
+)
+```
+
+Parameters:
+
+- transcript: English ASR output.
+- target_languages: Unique list of required target languages.
+- request_metadata: Job and timing information.
+
+Example:
+
+```python
+translate_text(
+    transcript="Good morning everyone.",
+    target_languages=["te", "hi", "ta", "ml"],
+    request_metadata={
+        "job_id": "JOB_000001",
+        "room_id": "ROOM_101"
+    }
+)
+```
+
+One request should contain all required target languages.
+
+Example expected response:
+
+```json
+{
+    "te": "శుభోదయం అందరికీ.",
+    "hi": "सभी को सुप्रभात।",
+    "ta": "அனைவருக்கும் காலை வணக்கம்.",
+    "ml": "എല്ലാവർക്കും സുപ്രഭാതം."
+}
+```
+
+Implementation considerations:
+
+- Use a persistent HTTP connection strategy.
+- Configure a request timeout.
+- Use the API key from an environment variable.
+- Avoid hardcoding credentials.
+- Keep the model configurable.
+- Validate that every requested language is present.
+- Parse structured JSON reliably.
+- Record actual API latency and token usage.
+- Avoid unnecessary prompt content.
+- Do not retry the entire pipeline for a translation failure.
+
+The API call is external and cannot be guaranteed to finish within a fixed time.
+
+## Stage 4: Concurrent text-to-speech generation
+
+Service:
+
+- Microsoft Edge TTS.
+- Existing language-specific voice configuration.
+
+Suggested function:
+
+```python
+generate_multilingual_audio(translations)
+```
+
+Input:
+
+```python
+{
+    "te": "Telugu translated text",
+    "hi": "Hindi translated text",
+    "ta": "Tamil translated text"
+}
+```
+
+Recommended implementation:
+
+```python
+async def generate_language_audio(language, text):
+    ...
+
+async def generate_multilingual_audio(translations):
+    tasks = [
+        generate_language_audio(language, text)
+        for language, text in translations.items()
+    ]
+
+    results = await asyncio.gather(
+        *tasks,
+        return_exceptions=True
+    )
+
+    return results
+```
+
+This is an architectural illustration; production implementation must map each result back to its language and handle exceptions individually.
+
+Important rules:
+
+1. Generate each language independently.
+2. Execute independent TTS operations concurrently.
+3. Use one event-loop execution for the synthesis operation.
+4. Avoid repeated asyncio.run() calls inside a language loop.
+5. Preserve the language-to-audio association.
+6. Validate audio output.
+7. Allow partial success.
+8. Apply sensible concurrency limits if the TTS service imposes them.
+
+Example output:
+
+```python
+{
+    "te": telugu_audio_bytes,
+    "hi": hindi_audio_bytes,
+    "ta": tamil_audio_bytes
+}
+```
+
+The TTS stage should not wait for one language to finish before starting the next.
+
+---
+
+# 8. OUTPUT MAPPING AND LANGUAGE-BASED ROUTING
+
+After translation and TTS, the module constructs one structured result for the original audio chunk.
+
+Suggested function:
+
+```python
+build_translation_result(
+    job_metadata,
+    transcript,
+    translations,
+    audio_by_language,
+    timings
+)
+```
+
+Example output:
+
+```python
+{
+    "job_id": "JOB_000001",
+
+    "room_id": "ROOM_101",
+
+    "participant_id": "USER_A",
+
+    "chunk_id": "USER_A_000001",
+
+    "sequence_number": 1,
+
+    "captured_at": 1795708801.100,
+
+    "source_language": "en",
+
+    "transcript": "Good morning everyone.",
+
+    "translations": {
+        "te": {
+            "text": "Telugu translated text",
+            "audio": "TELUGU_AUDIO"
+        },
+
+        "hi": {
+            "text": "Hindi translated text",
+            "audio": "HINDI_AUDIO"
+        },
+
+        "ta": {
+            "text": "Tamil translated text",
+            "audio": "TAMIL_AUDIO"
+        }
+    },
+
+    "status": "completed"
+}
+```
+
+Suggested routing function:
+
+```python
+route_translation_results(result, room_manager)
+```
+
+Algorithm:
+
+1. Read the room ID.
+2. Read the translated language codes.
+3. Identify subscribers for each language.
+4. Send each language output only to the appropriate subscribers.
+5. Preserve source chunk metadata.
+6. Record successful and failed deliveries.
+
+Example:
+
+```text
+Telugu audio
+    -> User A
+    -> User D
+
+Hindi audio
+    -> User B
+
+Tamil audio
+    -> User C
+```
+
+Do not generate a separate translated audio file for every participant when multiple participants require the same language.
+
+One language output can be shared with all subscribers of that language, subject to the conferencing transport's requirements.
+
+---
+
+# 9. CONCURRENCY AND LATENCY OPTIMIZATION ALGORITHM
+
+This section is critical.
+
+The current implementation has a global model_lock around the entire processing pipeline.
+
+That causes independent participants' audio chunks to wait for one another.
+
+The new architecture should use controlled concurrency.
+
+## Proposed concurrency model
+
+```text
+                  INCOMING AUDIO JOBS
+                           |
+             +-------------+-------------+
+             |             |             |
+             v             v             v
+           JOB A         JOB B         JOB C
+             |             |             |
+             v             v             v
+          ASR A          ASR B          ASR C
+             |             |             |
+             v             v             v
+        TRANSLATE A   TRANSLATE B   TRANSLATE C
+             |             |             |
+             v             v             v
+          TTS A          TTS B          TTS C
+             |             |             |
+             v             v             v
+          OUTPUT A      OUTPUT B      OUTPUT C
+```
+
+Within each job, multiple target-language TTS operations execute concurrently.
+
+Across jobs, separate participants' processing should also be allowed to proceed concurrently, within resource limits.
+
+## Recommended synchronization
+
+Do not use one global lock for the complete pipeline.
+
+Instead:
+
+- Use a dedicated ASR synchronization strategy if the shared Whisper model is not thread-safe.
+- Allow independent OpenRouter requests to execute concurrently.
+- Allow independent TTS operations to execute concurrently.
+- Use bounded worker pools.
+- Use connection management appropriate for concurrent HTTP requests.
+- Protect shared room state using the existing RoomManager synchronization.
+
+The exact number of workers should be selected through benchmarking on the actual machine.
+
+## Important queue policy
+
+For a live conference, old audio that has waited too long may become less useful than newer audio.
+
+Therefore:
+
+- Measure queue waiting time.
+- Apply a maximum queue size.
+- Apply a maximum job waiting time.
+- Do not silently discard audio.
+- Report rejected, expired, or failed jobs.
+- Keep the policy configurable.
+
+A bounded queue prevents the system from becoming increasingly delayed when incoming audio arrives faster than the backend can process it.
+
+---
+
+# 10. FUNCTION INVENTORY
+
+The following is the proposed function structure.
+
+| Module | Function | Responsibility |
+|---|---|---|
+| Frontend | createMeeting() | Create or select a room |
+| Frontend | registerParticipant() | Register participant and language |
+| Frontend | startMicrophone() | Capture microphone |
+| Frontend | generateAudioChunk() | Divide audio into chunks |
+| Frontend | sendAudioChunk() | Transmit audio and metadata |
+| Frontend | handleTranslatedChunk() | Receive translation result |
+| Frontend | playTranslatedAudio() | Play language-specific audio |
+| Backend | handle_audio_chunk() | Receive incoming chunk |
+| Backend | validate_audio_payload() | Validate audio and metadata |
+| Backend | get_required_languages() | Obtain unique room languages |
+| Backend | get_recipients() | Identify language subscribers |
+| Backend | create_audio_job() | Create processing job |
+| Backend | submit_audio_job() | Submit job to bounded queue |
+| Pipeline | preprocess_audio() | FFmpeg conversion |
+| Pipeline | transcribe_audio() | Whisper ASR |
+| Pipeline | translate_text() | OpenRouter translation |
+| Pipeline | generate_language_audio() | Edge TTS for one language |
+| Pipeline | generate_multilingual_audio() | Concurrent TTS execution |
+| Pipeline | process_audio_job() | Coordinate complete pipeline |
+| Output | build_translation_result() | Construct structured result |
+| Output | route_translation_results() | Route by language |
+| Monitoring | record_pipeline_metrics() | Record stage timings |
+| Monitoring | record_job_status() | Track processing state |
+
+These functions represent logical responsibilities. They can be implemented as methods of the existing classes rather than creating unnecessary files or abstractions.
+
+---
+
+# 11. DATA CONTRACTS BETWEEN MODULES
+
+All components must agree on the data passed between them.
+
+## Incoming job contract
+
+```python
+{
+    "job_id": str,
+    "audio_bytes": bytes,
+
+    "metadata": {
+        "room_id": str,
+        "participant_id": str,
+        "chunk_id": str,
+        "sequence_number": int,
+        "captured_at": float,
+        "source_language": "en"
+    },
+
+    "target_languages": list[str]
+}
+```
+
+## Translation contract
+
+```python
+{
+    "transcript": str,
+
+    "translations": {
+        "te": str,
+        "hi": str,
+        "ta": str
+    }
+}
+```
+
+## Final output contract
+
+```python
+{
+    "job_id": str,
+    "room_id": str,
+    "participant_id": str,
+    "chunk_id": str,
+    "sequence_number": int,
+    "captured_at": float,
+
+    "transcript": str,
+
+    "translations": {
+        "te": {
+            "text": str,
+            "audio_bytes": bytes,
+            "status": str
+        },
+        "hi": {
+            "text": str,
+            "audio_bytes": bytes,
+            "status": str
+        }
+    },
+
+    "timings_ms": {
+        "queue_wait_ms": float,
+        "preprocessing_ms": float,
+        "asr_ms": float,
+        "translation_ms": float,
+        "tts_total_ms": float,
+        "pipeline_total_ms": float
+    },
+
+    "status": str
+}
+```
+
+In actual Socket.IO messages, binary payloads should be transmitted using a suitable binary transport representation rather than pretending Python bytes are ordinary JSON strings.
+
+---
+
+# 12. ERROR HANDLING AND EXCEPTION MANAGEMENT
+
+The system must handle failures at individual stages.
+
+| Failure | Expected behavior |
+|---|---|
+| Invalid audio | Reject the chunk |
+| Empty audio | Return an appropriate error |
+| Invalid participant | Reject the request |
+| Unknown room | Reject or create according to room policy |
+| Whisper failure | Mark the job as failed |
+| Empty transcript | Skip translation and TTS |
+| OpenRouter timeout | Report translation failure |
+| Invalid translation JSON | Report parsing failure |
+| One language's TTS fails | Preserve successful language outputs |
+| All TTS operations fail | Mark the job as failed |
+| Queue full | Reject or explicitly report overload |
+| Client disconnects | Continue or cancel according to the selected job policy |
+
+Do not let an exception in one TTS language cancel the successful results for every other language.
+
+Do not automatically retry the entire pipeline when only one stage fails.
+
+---
+
+# 13. LATENCY MEASUREMENT AND PERFORMANCE TARGETS
+
+We must measure the actual processing time of every stage.
+
+Suggested metrics:
+
+```python
+timings_ms = {
+    "queue_wait_ms": 0,
+    "preprocessing_ms": 0,
+    "asr_ms": 0,
+    "translation_ms": 0,
+    "tts_total_ms": 0,
+    "output_preparation_ms": 0,
+    "pipeline_total_ms": 0,
+    "handler_total_ms": 0
+}
+```
+
+Measure these separately.
+
+### Definitions
+
+- queue_wait_ms: Time waiting before processing starts.
+- preprocessing_ms: Audio conversion time.
+- asr_ms: Whisper execution time.
+- translation_ms: OpenRouter request and response-processing time.
+- tts_total_ms: Wall-clock time for all concurrent TTS tasks.
+- output_preparation_ms: Result construction and mapping.
+- pipeline_total_ms: Time from the beginning of actual pipeline execution until outputs are ready.
+- handler_total_ms: Time from backend receipt until the result has been prepared or emitted, as precisely instrumented.
+
+For concurrent TTS, total TTS time is the wall-clock duration of the concurrent group, not the sum of individual language durations.
+
+### Initial engineering targets
+
+| Metric | Initial target |
+|---|---|
+| Single-job backend processing | Under 2 seconds |
+| ASR | Measure and reduce |
+| Translation | Measure and reduce |
+| TTS | Concurrent execution |
+| Multiple simultaneous jobs | No global pipeline serialization |
+| Output mapping | Correct for every chunk |
+| Language routing | Correct for every participant |
+| Queue behavior | Bounded and observable |
+| Failures | Isolated and reported |
+
+The two-second objective should be evaluated using p50, p95, and p99 latency, not just average latency.
+
+We must also measure the effect of the number of requested languages. Four target languages and one target language are different workloads.
+
+---
+
+# 14. FRONTEND DESIGN — REALISTIC MEETING SIMULATOR
+
+The frontend should be a practical testing tool, not merely a demonstration page.
+
+## Suggested interface
+
+### A. Meeting dashboard
+
+Display:
+
+- Meeting ID.
+- Number of connected participants.
+- Connection status.
+- Current room language distribution.
+- Start and stop meeting controls.
+
+### B. Participant cards
+
+Each participant card should contain:
+
+- Participant name.
+- Participant ID.
+- Selected target language.
+- Microphone status.
+- Speaking indicator.
+- Connection status.
+- Audio transmission status.
+
+### C. Audio input controls
+
+Provide:
+
+- Start microphone.
+- Stop microphone.
+- Start audio streaming.
+- Stop audio streaming.
+- Select chunk duration.
+- Show current chunk number.
+- Display last capture timestamp.
+
+### D. Multi-participant simulator
+
+Support at least two ways of testing:
+
+1. Multiple browser tabs or browser windows, each acting as a separate participant.
+2. A test mode that submits multiple independent audio streams from a set of sample audio files.
+
+The first approach tests actual browser capture and Socket.IO communication.
+
+The second approach makes repeatable load testing easier.
+
+Both should use the same backend job-processing interface.
+
+### E. Processing dashboard
+
+Display per-job:
+
+- Chunk ID.
+- Participant.
+- Capture timestamp.
+- Queue waiting time.
+- ASR time.
+- Translation time.
+- TTS time.
+- Total processing time.
+- Completion status.
+
+### F. Translation results
+
+Display:
+
+- Original English transcript.
+- Telugu translation.
+- Hindi translation.
+- Tamil translation.
+- Malayalam translation.
+- Audio playback controls for each language.
+
+### G. Performance dashboard
+
+Display:
+
+- Total jobs submitted.
+- Successful jobs.
+- Failed jobs.
+- Currently processing jobs.
+- Queue size.
+- Average latency.
+- p50 latency.
+- p95 latency.
+- Maximum observed latency.
+
+The dashboard should calculate metrics from actual backend results, not fabricated values.
+
+---
+
+# 15. TESTING STRATEGY
+
+Testing should progress from individual components to concurrent end-to-end execution.
+
+## Phase A: Individual module tests
+
+Test:
+
+1. Audio preprocessing.
+2. Whisper transcription.
+3. OpenRouter translation.
+4. Individual language TTS.
+5. Concurrent multilingual TTS.
+
+Verify that each module produces valid output.
+
+## Phase B: Single participant end-to-end test
+
+Test:
+
+```text
+One participant
+    |
+English audio
+    |
+Whisper
+    |
+OpenRouter
+    |
+Telugu TTS
+    |
+Translated audio
+```
+
+Verify correctness and measure latency.
+
+## Phase C: Multiple target languages
+
+Test:
+
+```text
+One English audio chunk
+    |
+One ASR operation
+    |
+One multilingual translation request
+    |
+Telugu + Hindi + Tamil + Malayalam TTS
+```
+
+Verify:
+
+- All requested translations exist.
+- Each language receives the correct voice.
+- Each output belongs to the correct chunk.
+- TTS executes concurrently.
+
+## Phase D: Multiple participant simulation
+
+Start with two participants.
+
+Example:
+
+```text
+USER_A -> Telugu
+USER_B -> Hindi
+
+USER_A sends audio chunk A1
+USER_B sends audio chunk B1
+
+Both chunks arrive concurrently.
+Both jobs are processed independently.
+Both users receive their required translations.
+```
+
+Then increase to five and ten simultaneous streams.
+
+## Phase E: Different language combinations
+
+Test:
+
+```text
+USER_A -> Telugu
+USER_B -> Hindi
+USER_C -> Tamil
+USER_D -> Telugu
+USER_E -> Malayalam
+```
+
+Verify that only four unique language outputs are generated for each source chunk.
+
+## Phase F: Ordering and timestamp tests
+
+Test:
+
+- Chunks arriving in order.
+- Chunks arriving out of order.
+- Chunks completing out of order.
+- Two chunks with similar timestamps.
+- Multiple chunks from one participant.
+- Multiple participants sending at the same time.
+
+Verify that the original chunk mapping is always preserved.
+
+## Phase G: Failure tests
+
+Test:
+
+- Empty audio.
+- Invalid audio.
+- Invalid language.
+- API timeout.
+- TTS failure for one language.
+- Participant disconnection.
+- Queue overload.
+- Duplicate chunk submission.
+
+## Phase H: Load and performance tests
+
+Test at least:
+
+| Scenario | Concurrent input streams |
+|---|---:|
+| Basic | 1 |
+| Initial concurrency | 2 |
+| Medium | 5 |
+| Higher | 10 |
+
+For each scenario, record:
+
+- Average latency.
+- p50 latency.
+- p95 latency.
+- p99 latency.
+- Maximum latency.
+- Successful jobs.
+- Failed jobs.
+- Jobs per second.
+- Queue waiting time.
+- Resource utilization.
+
+Do not claim support for ten concurrent participants merely because ten clients can connect. They must actually submit audio and receive correctly mapped outputs.
+
+---
+
+# 16. IMPLEMENTATION PHASES
+
+We should implement the project in the following order.
+
+## Phase 1 — Existing system stabilization
+
+- Review app.py.
+- Review pipeline.py.
+- Review room.py.
+- Review the current frontend.
+- Fix the timing instrumentation.
+- Return pipeline timings and API metrics correctly.
+- Remove hardcoded model overrides.
+- Move API credentials to environment variables.
+- Establish a repeatable baseline benchmark.
+
+**Completion condition:** Existing functionality works and benchmark results are reproducible.
+
+## Phase 2 — Multilingual TTS optimization
+
+- Replace sequential synthesis with concurrent asynchronous TTS.
+- Maintain language-to-audio mapping.
+- Implement individual TTS error handling.
+- Benchmark one, two, three, and four target languages.
+
+**Completion condition:** All successful outputs are correct and concurrent TTS reduces wall-clock time.
+
+## Phase 3 — Independent concurrent audio jobs
+
+- Create the audio job structure.
+- Introduce a bounded processing queue.
+- Replace full-pipeline global locking.
+- Apply appropriate ASR synchronization.
+- Permit concurrent translation requests.
+- Permit controlled concurrent TTS.
+
+**Completion condition:** Two simultaneous audio inputs are processed independently without one job unnecessarily blocking the other.
+
+## Phase 4 — Input and output contract
+
+- Standardize participant ID.
+- Standardize room ID.
+- Standardize chunk ID.
+- Standardize sequence number.
+- Preserve capture timestamps.
+- Implement the structured output contract.
+- Preserve language-to-audio mapping.
+
+**Completion condition:** Every result can be associated with its original input chunk.
+
+## Phase 5 — Realistic frontend simulator
+
+- Build meeting creation and joining.
+- Implement participant registration.
+- Add language selection.
+- Implement real microphone capture.
+- Support multiple browser participants.
+- Display live processing information.
+- Play translated outputs.
+- Add performance dashboard.
+
+**Completion condition:** The frontend can simulate a multi-participant meeting with real audio capture and actual backend translation.
+
+## Phase 6 — Controlled load testing
+
+- Run two concurrent participants.
+- Run five concurrent participants.
+- Run ten concurrent participants.
+- Test multiple target languages.
+- Test failure scenarios.
+- Measure latency distributions.
+
+**Completion condition:** Performance limits and supported concurrency are established through real measurements.
+
+## Phase 7 — Conferencing system integration preparation
+
+- Finalize the input interface.
+- Finalize the output interface.
+- Document metadata requirements.
+- Document audio format requirements.
+- Document timestamp behavior.
+- Document error and partial-result behavior.
+
+**Completion condition:** The speech translation module exposes a clear contract for integration with a larger conferencing system.
+
+---
+
+# 17. FILE AND MODULE ORGANIZATION
+
+Retain the current architecture where practical.
+
+A possible organization is:
+
+```text
+project/
+|
+|-- app.py
+|-- room.py
+|-- pipeline.py
+|-- audio_processor.py
+|-- job_manager.py
+|-- result_router.py
+|-- config.py
+|
+|-- frontend/
+|   |-- index.html
+|   |-- style.css
+|   |-- app.js
+|   |-- audio_capture.js
+|   |-- socket_client.js
+|   |-- participant_manager.js
+|   |-- dashboard.js
+|
+|-- tests/
+|   |-- test_audio.py
+|   |-- test_asr.py
+|   |-- test_translation.py
+|   |-- test_tts.py
+|   |-- test_pipeline.py
+|   |-- test_concurrency.py
+|   |-- test_socket_load.py
+|
+|-- samples/
+|   |-- input.wav
+|
+|-- requirements.txt
+|-- .env
+|-- .gitignore
+```
+
+This is a suggested logical organization, not a requirement to create every file immediately. We should avoid unnecessary fragmentation and retain existing working code where possible.
+
+---
+
+# 18. IMPORTANT ENGINEERING CONSTRAINTS
+
+1. Do not introduce a new translation model.
+2. Continue using OpenRouter.
+3. Continue using the existing Whisper model.
+4. Continue using Edge TTS.
+5. Do not redesign the complete conferencing application.
+6. Do not implement video processing.
+7. Do not combine different participants' source audio before ASR.
+8. Do not perform ASR separately for every target language.
+9. Do not create duplicate TTS output for participants requesting the same language within one job.
+10. Do not synthesize languages sequentially when concurrent synthesis is possible.
+11. Do not use one global lock around the entire pipeline.
+12. Do not remove synchronization without checking model thread-safety.
+13. Do not allow unlimited concurrent jobs.
+14. Do not lose chunk IDs, participant IDs, or timestamps.
+15. Do not assume completion order equals capture order.
+16. Do not discard successful language outputs because one language failed.
+17. Do not claim actual conferencing-server integration based only on a browser simulation.
+18. Do not claim a two-second latency target is achieved without measured results.
+19. Do not compromise translation correctness just to reduce latency.
+20. Preserve the existing Socket.IO interface wherever possible.
+
+---
+
+# 19. FUTURE VERSION — MULTILINGUAL INPUT
+
+The current architecture assumes English input.
+
+A later version can extend the same processing structure to support multiple source languages.
+
+Future flow:
+
+```text
+Incoming audio
+      |
+      v
+Language identification
+      |
+      v
+Source-language ASR
+      |
+      v
+Multilingual translation
+      |
+      v
+Multiple target-language TTS
+      |
+      v
+Language-specific output
+```
+
+The future system will need source-language identification, ASR language selection, and more comprehensive language-pair testing.
+
+This should not be implemented in the current version because it increases complexity without helping us establish the present English-to-multiple-languages architecture.
+
+---
+
+# 20. FINAL ALGORITHM
+
+The complete system algorithm can be expressed as follows:
+
+```text
+ALGORITHM: LOW-LATENCY MULTILINGUAL SPEECH TRANSLATION
+
+INPUT:
+    Meeting room
+    Registered participants
+    English audio chunks
+    Participant language preferences
+
+INITIALIZATION:
+    Initialize Flask application
+    Initialize Socket.IO
+    Initialize RoomManager
+    Initialize Whisper model
+    Initialize OpenRouter client
+    Initialize Edge TTS configuration
+    Initialize bounded audio job queue
+    Initialize performance monitoring
+
+FOR EACH INCOMING AUDIO CHUNK:
+
+    1. Receive audio chunk from frontend.
+
+    2. Validate audio and metadata.
+
+    3. Identify:
+           Room ID
+           Participant ID
+           Chunk ID
+           Sequence number
+           Capture timestamp
+
+    4. Validate participant registration.
+
+    5. Obtain unique target languages
+       from the current room state.
+
+    6. Create an independent audio job.
+
+    7. Submit job to bounded processing queue.
+
+    8. Preprocess audio:
+           Convert to mono.
+           Convert to 16 kHz.
+           Prepare Whisper input.
+
+    9. Perform English ASR:
+           Generate one transcript.
+
+   10. Validate transcript.
+
+   11. Send one multilingual translation
+       request to OpenRouter.
+
+   12. Parse and validate translations.
+
+   13. Start concurrent TTS operations
+       for every requested target language.
+
+   14. Collect successful language outputs
+       and record failed outputs.
+
+   15. Build structured result containing:
+           Original metadata
+           English transcript
+           Language-specific translations
+           Language-specific audio
+           Processing timings
+           Completion status
+
+   16. Identify participants subscribed
+       to each target language.
+
+   17. Return or distribute the corresponding
+       language-specific outputs.
+
+   18. Record processing and delivery metrics.
+
+   19. Mark the job as completed or failed.
+
+END FOR
+
+OUTPUT:
+    Independent translated audio results
+    for every successfully processed input chunk,
+    correctly mapped to source participants,
+    rooms, timestamps, and target languages.
+```
+
+---
+
+# FINAL DEVELOPMENT PRINCIPLE
+
+The system should be developed around three fundamental requirements:
+
+**1. Independent processing**
+
+Every incoming participant audio chunk must remain an independent processing job.
+
+**2. Shared computation**
+
+One ASR result and one multilingual translation request should serve all required target languages for that source chunk. Language-specific TTS should execute concurrently.
+
+**3. Correct association**
+
+Every translated audio result must retain its original participant, room, chunk ID, sequence number, and timestamp.
+
+The current prototype should demonstrate these three properties with real microphone audio, real ASR, real OpenRouter requests, real TTS generation, and real Socket.IO communication.
+
+The larger conferencing infrastructure can later consume the module's structured input/output interface without requiring us to implement video processing ourselves.
+
+**The immediate implementation target is a working, measurable, two-participant concurrent prototype. Once that is reliable, we scale the same architecture to five and ten simultaneous input streams.**

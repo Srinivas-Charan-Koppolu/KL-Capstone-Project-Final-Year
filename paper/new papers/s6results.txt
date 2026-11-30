@@ -1,0 +1,104 @@
+## VI. RESULTS AND DISCUSSION
+
+### A. Single-Target Translation Latency
+
+Table II presents the recorded translation-request completion times for the two hosted translation models across four target languages. The `openai/gpt-4o-mini` model recorded lower latency than `nex-agi/nex-n2.5-pro` in all four language-specific observations.
+
+**Table II. Single-target translation latency comparison**
+
+| Target language     | nex-agi/nex-n2.5-pro (ms) | openai/gpt-4o-mini (ms) | Latency reduction (%) |
+| ------------------- | ------------------------- | ----------------------- | --------------------- |
+| Telugu              | 3470.170                  | 1578.617                | 54.5                  |
+| Hindi               | 5187.178                  | 1349.500                | 74.0                  |
+| Tamil               | 4774.673                  | 1553.277                | 67.5                  |
+| Malayalam           | 4257.476                  | 1145.494                | 73.1                  |
+| **Arithmetic mean** | **4422.374**              | **1406.722**            | **68.2**              |
+
+Across the four observations, the mean recorded translation-request time decreased from 4422.374 ms to 1406.722 ms, corresponding to a latency reduction of approximately 68.2%. The ratio of these arithmetic means indicates an approximately 3.14-fold difference in favor of `openai/gpt-4o-mini`.
+
+The largest percentage reduction was observed for Hindi (74.0%), followed by Malayalam (73.1%), Tamil (67.5%), and Telugu (54.5%). These results show that the latency difference was present across all four tested target languages rather than being limited to one language.
+
+However, only one observation was available for each model–language combination. The measurements therefore do not establish the variability of either model's response time, statistical significance, or whether the same ordering would hold across other inputs, dates, and service conditions. The findings should be interpreted as preliminary observations for the tested sentence and configurations.
+
+### B. Multi-Target Translation Latency
+
+The multi-target experiment evaluated requests for Telugu, Hindi, and Tamil. Table III reports the three recorded completion times for each model, together with the arithmetic mean and median.
+
+**Table III. Multi-target translation workload latency**
+
+| Run                 | nex-agi/nex-n2.5-pro (ms) | openai/gpt-4o-mini (ms) |
+| ------------------- | ------------------------- | ----------------------- |
+| 1                   | 11661.638                 | 2671.789                |
+| 2                   | 20464.696                 | 2098.081                |
+| 3                   | 13125.599                 | 1676.265                |
+| **Arithmetic mean** | **15083.978**             | **2148.712**            |
+| **Median**          | **13125.599**             | **2098.081**            |
+
+The mean completion time decreased from 15083.978 ms for `nex-agi/nex-n2.5-pro` to 2148.712 ms for `openai/gpt-4o-mini`. This represents an approximately 85.75% reduction in the recorded mean latency, or a 7.02-fold ratio between the two means.
+
+The three observations also show that the baseline model's recorded completion time varied considerably across runs, ranging from 11661.638 ms to 20464.696 ms. In comparison, the recorded times for `openai/gpt-4o-mini` ranged from 1676.265 ms to 2671.789 ms. Although the observed range was narrower for the latter model in this small sample, three runs are insufficient to establish a reliable estimate of long-term variability.
+
+The multi-target experiment is particularly relevant to the intended communication scenario because participants may request different target languages. Nevertheless, these measurements alone do not determine how latency scales with the number of recipients, whether translation requests execute sequentially or concurrently in every configuration, or how the system performs under simultaneous participant activity. Those questions require controlled experiments with documented execution behavior and larger sample sizes.
+
+The single-target and multi-target results are kept separate because they represent different workloads. Their latency values should not be combined into one aggregate performance figure.
+
+### C. Stage-Level Analysis of the Complete Server-Side Pipeline
+
+To examine the contribution of individual processing stages, one complete server-side execution was recorded using `nex-agi/nex-n2.5-pro` and Telugu as the target language. Table IV summarizes the recorded timing values.
+
+**Table IV. Stage-level timing for one complete server-side execution**
+
+| Processing stage                   | Recorded time (ms) |
+| ---------------------------------- | ------------------ |
+| Audio conversion                   | 92.214             |
+| Whisper.cpp transcription          | 962.751            |
+| OpenRouter translation request     | 5610.434           |
+| Response decoding                  | 0.194              |
+| Translation parsing and validation | 0.028              |
+| Translation-stage total            | 5610.832           |
+| Telugu TTS generation              | 1215.387           |
+| TTS-stage total                    | 1235.155           |
+| **Reported pipeline total**        | **7907.617**       |
+
+The hosted translation request was the largest individually recorded processing stage in this execution, taking 5610.434 ms. Relative to the reported pipeline total of 7907.617 ms, this request duration corresponds to approximately 71.0%. Whisper.cpp transcription accounted for approximately 12.2% of the reported total, while the overall TTS-stage duration accounted for approximately 15.6%.
+
+These percentages are descriptive comparisons between individual recorded durations and the reported pipeline total. They should not be interpreted as an exact additive decomposition: the translation-stage and TTS-stage totals include their respective substage measurements, and instrumentation overhead or other processing may contribute to differences between the reported total and the listed components.
+
+The trace indicates that the hosted translation request is a promising target for latency optimization in the tested execution. It also shows that speech recognition and speech synthesis contribute non-negligible processing time. Optimizing the translation request alone would therefore not eliminate the other sources of delay.
+
+Importantly, this is a single execution rather than a representative latency distribution. It cannot establish typical performance, worst-case delay, or the proportion of latency attributable to each stage across repeated runs.
+
+### D. Translation Output Observations
+
+The recorded translations provide qualitative examples of the output produced by the two hosted models. For Hindi, both models generated essentially the same translation of the test sentence. For Tamil, their outputs were also essentially equivalent, with minor differences in punctuation. Telugu and Malayalam showed wording differences while retaining the general greeting and meeting-welcome meaning.
+
+These examples demonstrate that both models produced plausible translations for the short input used in the experiment. They do not constitute a formal evaluation of translation quality. No human rating study, reference-based quality score, or semantic error analysis was conducted as part of these measurements. Consequently, the latency advantage observed for `openai/gpt-4o-mini` should not be interpreted as evidence that it provides superior translation quality.
+
+A future evaluation should examine meaning preservation, fluency, terminology, and language-specific errors using multiple inputs and an appropriate human or automatic evaluation protocol. Established metrics such as COMET [4] may be considered as part of such an evaluation, provided that the required reference or evaluation setup is available and the metric is suitable for the task.
+
+### E. Implications for the Proposed Communication System
+
+The results provide three preliminary findings. First, the tested `openai/gpt-4o-mini` configuration recorded lower translation-request latency than `nex-agi/nex-n2.5-pro` across all four single-target language observations. Second, the same model recorded substantially lower completion times in the three-run Telugu–Hindi–Tamil workload. Third, the complete server-side timing trace identified the hosted translation request as the largest measured stage in that particular execution.
+
+Together, these findings suggest that translation-model selection can materially affect the observed latency of this cascaded system. They also provide an initial basis for prioritizing optimization efforts, beginning with hosted translation response time and followed by the speech-recognition and speech-synthesis stages.
+
+The findings must be interpreted within the limits of the experimental evidence. The evaluation does not establish simultaneous speech-to-speech translation, speaker diarization, speaker-identity preservation, overlap reconciliation, or production-scale concurrency. Nor does the server-side pipeline measurement establish the complete delay experienced by a participant, from speaking into a microphone to hearing translated speech in another browser.
+
+A more comprehensive evaluation should include repeated trials, controlled input lengths, additional languages, documented hardware and network conditions, concurrent participants, and timestamps covering client capture, server processing, message delivery, and recipient playback. Such measurements would enable a more complete assessment of latency, variability, scalability, and user-perceived responsiveness.
+
+### F. Summary of Findings
+
+The preliminary experiments show a consistent recorded latency advantage for `openai/gpt-4o-mini` under the tested translation workloads. The arithmetic mean for the single-target experiment decreased by approximately 68.2%, while the three-run multi-target experiment showed an approximately 85.75% reduction in mean completion time. The separate full-pipeline trace identified the hosted translation request as the dominant measured stage in one execution.
+
+These results support further investigation of hosted-model selection and pipeline-stage optimization. They should be regarded as initial empirical evidence from a working prototype rather than a general performance guarantee or a statistically conclusive benchmark.
+
+## Important checks before you finalize this section
+
+1. Keep the measurement labels precise. The first two tables report translation-workload completion times; Table IV reports one complete server-side pipeline execution. Do not label all three as end-to-end latency.
+2. Preserve the sample sizes. The single-target experiment has one observation per model–language combination, the multi-target experiment has three runs per model, and the pipeline trace has one execution.
+3. Use the exact model IDs. Keep `nex-agi/nex-n2.5-pro` and `openai/gpt-4o-mini` exactly as recorded.
+4. Keep the quality claim conservative. The example translations are illustrative only; you have not yet performed a formal translation-quality evaluation.
+5. Check table numbering. Tables II–IV assume Table I appeared in Section V. Renumber them if your final document places tables differently.
+
+My recommendation is to retain this section's quantitative results, but not claim that the system is faster overall by 68.2% or 85.75%. Those percentages apply to the specific translation workloads, not the entire speech-to-speech experience.
+

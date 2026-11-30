@@ -1,0 +1,283 @@
+# **CHAPTER 5**
+
+# **SYSTEM IMPLEMENTATION, INTEGRATION AND DEPLOYMENT**
+
+## **5.1 Repository Structure and Module Mapping**
+
+The system was implemented as a modular Python backend integrated with a browser-based frontend. The implementation separates room management, audio processing, job scheduling, speech recognition, translation, speech synthesis, tracing, and concurrent testing into distinct modules.
+
+The modular structure enables independent management of the major processing components while maintaining a coordinated end-to-end audio-processing workflow.
+
+### **5.1.1 Core Implementation Modules**
+
+**Table 5.1: Codebase Module-to-Objective Mapping**
+
+| File / Module         | Objective | Core Classes / Functions                                                       | Engineering Responsibility                                                                                                          |
+| --------------------- | --------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `app.py`              | O1, O4    | Flask application, Socket.IO handlers, `on_job_expired`                        | Socket.IO ingress, Base64 decoding, AudioJob creation, language-routed result emission and expiration handling.                     |
+| `room.py`             | O1        | RoomManager, participant registration, language discovery, recipient retrieval | Thread-safe participant registry, room management, unique target-language discovery and recipient mapping.                          |
+| `job_manager.py`      | O4        | AudioJob, JobManager, QueueFullError                                           | Bounded FIFO job scheduling, worker lifecycle, queue expiration, job outcome tracking and queue control.                            |
+| `pipeline.py`         | O2, O3    | Config, WhisperPool, PreCompute, Model, OutputData                             | In-memory FFmpeg decoding, pooled Whisper ASR, context-preserving OpenRouter translation and concurrent TTS.                        |
+| `tracer.py`           | O4, O5    | `trace()`                                                                      | Centralized timestamped JSON event logging and processing-stage instrumentation.                                                    |
+| `index.html`          | O1        | Web Audio API client, Socket.IO client, card sorter                            | Participant registration, microphone capture, audio chunk generation, Socket.IO communication and chronological transcript sorting. |
+| `test_socket_load.py` | O5        | Multi-user Socket.IO load client                                               | Concurrent virtual-user testing, client latency measurement and event-count analysis.                                               |
+
+The modules collectively implement the processing pipeline from microphone audio capture through translated text and synthesized speech delivery.
+
+## **5.2 Implemented Processing Workflow**
+
+The implementation follows a cascaded processing workflow in which each audio chunk is captured, transmitted, scheduled, transcribed, translated, synthesized, and delivered to the relevant participants.
+
+### **5.2.1 Browser Audio Capture and Chunk Generation**
+
+The frontend is implemented using HTML5, CSS3, and JavaScript.
+
+The browser uses `getUserMedia()` and the Web Audio API to capture microphone audio. A ScriptProcessorNode configured with a buffer size of 4096 processes audio data from the microphone stream.
+
+The captured audio is divided into approximately two-second chunks. Each chunk is converted into mono PCM16 WAV format and encoded using Base64 for transmission through Socket.IO.
+
+The client associates each chunk with metadata identifying the communication room, participant, chunk sequence, capture timestamp, and relevant elapsed-time information.
+
+### **5.2.2 Socket.IO Ingress and Job Creation**
+
+The backend receives the audio chunk through the Socket.IO communication interface.
+
+The `app.py` module handles incoming payloads, decodes Base64 audio data, obtains the relevant room-level processing information, and creates an AudioJob.
+
+The job contains a snapshot of the required target languages and recipient identifiers so that the processing workflow retains the routing information associated with the audio chunk.
+
+The job is submitted to the JobManager for bounded concurrent execution.
+
+### **5.2.3 Bounded Concurrent Job Scheduling**
+
+The JobManager implemented in `job_manager.py` manages incoming AudioJobs using a bounded FIFO queue.
+
+The implementation uses four worker threads and a queue capacity of 32 jobs. Jobs waiting beyond the configured six-second threshold are expired.
+
+Queue overflow is handled through QueueFullError rather than allowing uncontrolled queue growth.
+
+The scheduling mechanism enables independent audio-processing jobs to execute concurrently while maintaining bounded resource occupancy.
+
+### **5.2.4 In-Memory Audio Decoding**
+
+Incoming audio data is decoded using FFmpeg through in-memory pipes.
+
+The audio is converted into a normalized mono, 16 kHz signed 16-bit PCM representation. The resulting audio data is subsequently converted into a NumPy float32 array for speech recognition.
+
+The implementation avoids creating temporary WAV files during audio processing.
+
+### **5.2.5 Whisper Speech Recognition**
+
+The system uses Whisper.cpp through the pywhispercpp interface with the Whisper base model.
+
+The WhisperPool manages pre-initialized model instances through a thread-safe pool. This mechanism supports controlled model access while allowing independent processing jobs to execute concurrently.
+
+The decoded audio is passed to the speech recognition model, which generates the transcript associated with the original chunk metadata.
+
+### **5.2.6 Context-Preserving Multilingual Translation**
+
+The recognized transcript is submitted to the OpenRouter translation service using GPT-4o-mini.
+
+The translation component generates structured multilingual output in JSON mode for the required target languages.
+
+The translation prompt is designed to preserve the source meaning, names, numerical information, and conversational tone. The output is structured so that the backend can associate each translation with the appropriate target language.
+
+### **5.2.7 Concurrent Speech Synthesis**
+
+The translation outputs are passed to Microsoft Edge TTS through the `edge-tts` library.
+
+The implementation uses asynchronous execution with `asyncio.gather` to synthesize speech across the required target languages concurrently.
+
+The generated speech is returned as MP3 audio. Individual synthesis failures are isolated through language-specific processing outcomes.
+
+### **5.2.8 Result Routing and Chronological Presentation**
+
+The backend routes translated text and synthesized audio to the relevant room participants through Socket.IO.
+
+The browser receives the processing results and associates them with the corresponding chunk metadata.
+
+Transcript cards are sorted using captured timestamps and chunk sequence information to maintain chronological presentation even when concurrent jobs complete out of order.
+
+[Space Reserved for Implementation Workflow Diagram — Insert Capture → Socket.IO → JobManager → Whisper → Translation → TTS → Client Delivery]
+
+Figure 5.1: Implemented Audio Chunk Processing Workflow
+
+## **5.3 Component Implementation Details**
+
+### **5.3.1 RoomManager Implementation**
+
+The RoomManager is responsible for maintaining room-level participant information.
+
+The implementation supports:
+
+- Participant registration.
+- Participant record management.
+- Room membership.
+- Target-language discovery.
+- Deduplication of target languages.
+- Retrieval of recipient socket identifiers.
+- Room-level routing information.
+
+The RoomManager ensures that the processing pipeline can identify the required target-language set for a room without unnecessarily generating duplicate translation and synthesis outputs for participants requesting the same language.
+
+### **5.3.2 AudioJob and JobManager Implementation**
+
+The JobManager provides controlled scheduling of audio-processing jobs.
+
+The AudioJob represents a processing request associated with a captured audio chunk and its metadata. The job maintains the relevant processing information, including room context, participant information, capture sequence and timestamp, required target languages, and recipient snapshot.
+
+The JobManager uses a bounded FIFO queue and worker threads to execute jobs. Queue expiration and overflow handling are incorporated to control processing workload.
+
+The implementation also maintains job outcome information and supports handling expired jobs through backend event mechanisms.
+
+### **5.3.3 WhisperPool Implementation**
+
+The WhisperPool manages access to pre-initialized speech recognition model instances.
+
+The implementation uses thread-safe model allocation so that processing workers can obtain available models without unsafe concurrent access to the underlying C++ model state.
+
+The pool also enables measurement of ASR waiting time, which is relevant to performance evaluation under concurrent workloads.
+
+### **5.3.4 Translation Model Implementation**
+
+The translation component uses OpenRouter API requests with GPT-4o-mini.
+
+The implementation uses structured JSON-mode translation requests to produce multilingual outputs. Thread-local requests.Session instances are used to support controlled API request execution.
+
+The translation component incorporates configured connection and read timeouts and processes the target-language set associated with each AudioJob.
+
+### **5.3.5 Speech Synthesis Implementation**
+
+The speech synthesis component uses Edge TTS through the `edge-tts` library.
+
+The implementation performs asynchronous speech synthesis for the target languages. Each language-specific synthesis operation is managed independently, allowing the system to handle partial failures without necessarily interrupting other successful synthesis tasks.
+
+### **5.3.6 Tracing Implementation**
+
+The tracing module implemented in `tracer.py` provides structured timestamped logging.
+
+The implementation records relevant processing information associated with jobs and processing stages, including queue waiting, audio conversion, ASR, translation, speech synthesis, status information, and errors.
+
+The traces are used during testing and performance evaluation to identify processing bottlenecks.
+
+## **5.4 Integration Strategy and Integration Issues**
+
+The system was integrated using a modular approach in which individual processing components were connected through the backend orchestration layer.
+
+The integration process involved combining browser audio capture, Socket.IO communication, room management, job scheduling, audio decoding, speech recognition, translation, speech synthesis, and client-side result presentation.
+
+### **5.4.1 Integration Sequence**
+
+The integration sequence consisted of the following stages:
+
+1. Browser microphone capture and audio chunk generation.
+2. Socket.IO communication and payload handling.
+3. RoomManager integration and target-language discovery.
+4. AudioJob construction and JobManager scheduling.
+5. In-memory FFmpeg decoding.
+6. WhisperPool-based speech recognition.
+7. OpenRouter-based multilingual translation.
+8. Concurrent Edge TTS synthesis.
+9. Socket.IO result delivery.
+10. Client-side chronological sorting and audio playback.
+
+### **5.4.2 Integration Challenges and Engineering Changes**
+
+**Removal of Global Model Lock:** The initial serialized processing approach was replaced with a bounded concurrent JobManager and WhisperPool to improve processing concurrency.
+
+**Removal of Temporary Audio Files:** Temporary WAV file processing was replaced with in-memory FFmpeg pipes to reduce unnecessary disk I/O.
+
+**Translation Model Selection:** Nex-N2.5-Pro was replaced by GPT-4o-mini following comparative latency and cost evaluation.
+
+**Speech Synthesis Integration:** The Edge TTS library was upgraded to address HTTP 403 authentication errors encountered during earlier synthesis integration.
+
+**Queue and Stale-Job Management:** Bounded scheduling and stale-job expiration were incorporated to manage processing overload and outdated audio chunks.
+
+**Chronological Result Handling:** Client-side timestamp and chunk-number sorting was implemented to preserve transcript order under concurrent execution.
+
+The integration changes were introduced to address observed engineering issues and improve the efficiency and consistency of the processing workflow.
+
+## **5.5 Runtime Configuration and Environment**
+
+The system requires a Python runtime environment with the relevant backend, audio-processing, speech recognition, communication, translation, and speech synthesis dependencies.
+
+The runtime configuration includes the following principal components.
+
+**Table 5.2: Runtime Configuration and Software Dependencies**
+
+| Component               | Technology / Configuration               |
+| ----------------------- | ---------------------------------------- |
+| Backend runtime         | Python 3.10+                             |
+| Web framework           | Flask                                    |
+| Real-time communication | Flask-SocketIO                           |
+| Audio decoding          | FFmpeg                                   |
+| Audio processing        | NumPy                                    |
+| ASR engine              | Whisper.cpp                              |
+| Python ASR interface    | pywhispercpp                             |
+| ASR model               | Whisper base                             |
+| Translation service     | OpenRouter API                           |
+| Translation model       | GPT-4o-mini                              |
+| Speech synthesis        | Microsoft Edge TTS                       |
+| TTS library             | `edge-tts`                               |
+| Job scheduling          | Custom bounded JobManager                |
+| Concurrency             | Four worker threads and asynchronous TTS |
+| Tracing                 | Custom structured tracing module         |
+
+### **5.5.1 Environment Variables and Configuration**
+
+The translation API credentials are loaded through environment-based configuration.
+
+The system uses configuration values to control API credentials, runtime processing parameters, and timeout settings.
+
+Sensitive API keys are not intended to be embedded in frontend code or included in structured trace logs.
+
+### **5.5.2 Runtime Processing Configuration**
+
+The principal processing configuration includes:
+
+- Four worker threads.
+- Queue capacity of 32 jobs.
+- Queue expiration threshold of six seconds.
+- Approximately two-second audio chunks.
+- 2 MiB Socket.IO payload buffer.
+- OpenRouter connection timeout of three seconds.
+- OpenRouter read timeout of 15 seconds.
+- Edge TTS timeout of ten seconds.
+
+These configurations establish the runtime baseline used in the current implementation and evaluation.
+
+## **5.6 Deployment, Release and Reproducibility**
+
+### **5.6.1 Deployment Model**
+
+The system is implemented as a browser-based frontend connected to a Python Flask-SocketIO backend.
+
+The backend hosts the processing orchestration and locally executed Whisper speech recognition model. Multilingual translation and speech synthesis are performed through external services.
+
+The frontend communicates with the backend through Socket.IO, enabling audio transmission and result delivery.
+
+[Space Reserved for Deployment Diagram — Insert Browser Client, Python Backend, Local Whisper and External AI Services]
+
+Figure 5.2: Deployment Configuration of the Implemented System
+
+### **5.6.2 Runtime Dependencies**
+
+The runtime environment requires the following dependencies and services:
+
+- Python 3.10 or higher.
+- Flask and Flask-SocketIO.
+- FFmpeg.
+- NumPy.
+- pywhispercpp and Whisper.cpp.
+- OpenRouter API access.
+- Microsoft Edge TTS through `edge-tts`.
+- Browser microphone access and Socket.IO compatibility.
+
+### **5.6.3 Release and Reproducibility Considerations**
+
+The system's implementation modules, runtime configuration, model dependencies, and external service requirements provide the foundation for reproducible execution.
+
+The evaluation was performed using a defined local hardware and software environment, documented in Chapter 7.
+
+A fully versioned release package containing repository commit identifiers, deployment manifests, complete dependency lockfiles, and deployment runbook evidence should be maintained for the final release. These items are not claimed as fully verified release artefacts in the current implementation report.
+

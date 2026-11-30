@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Live Translation Room</title>
+
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: #131b2e;
+            --panel-light: #19243a;
+            --border: #293750;
+            --text: #edf2ff;
+            --muted: #9aa9c4;
+            --accent: #8b7cff;
+            --accent-light: #b6aaff;
+            --green: #45d6a0;
+            --red: #ff7185;
+            --yellow: #f6c76a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        button, input, select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .page {
+            width: min(1500px, 100%);
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 27px;
+            letter-spacing: -0.8px;
+        }
+
+        .brand p {
+            margin: 7px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .connection {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .connection-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--red);
+        }
+
+        .connection-dot.online {
+            background: var(--green);
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+        }
+
+        .registration {
+            max-width: 760px;
+            margin: 0 auto 24px;
+        }
+
+        .section-heading {
+            margin: 0 0 8px;
+            font-size: 19px;
+        }
+
+        .section-description {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .registration-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 13px;
+            color: #c7d2e8;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 13px;
+            background: #0c1425;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        .primary-button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--accent);
+            color: white;
+            font-weight: 600;
+        }
+
+        .primary-button:hover:not(:disabled) {
+            background: #7969ef;
+        }
+
+        .secondary-button {
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--panel-light);
+            color: var(--text);
+        }
+
+        .danger-button {
+            padding: 10px 15px;
+            border: 1px solid #64313e;
+            border-radius: 9px;
+            background: #381d2a;
+            color: #ffb6c0;
+        }
+
+        .registration-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .message {
+            min-height: 20px;
+            margin-top: 13px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.error {
+            color: var(--red);
+        }
+
+        .message.success {
+            color: var(--green);
+        }
+
+        .room-summary {
+            display: none;
+            margin-bottom: 24px;
+        }
+
+        .room-summary.visible {
+            display: block;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .summary-item {
+            padding: 14px;
+            border-radius: 10px;
+            background: var(--panel-light);
+        }
+
+        .summary-label {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .summary-value {
+            margin-top: 7px;
+            font-size: 16px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.7fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .column-header h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .column-header p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 20px;
+            background: #26334a;
+            color: #c7d2e8;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .status-pill.active {
+            background: #123b34;
+            color: var(--green);
+        }
+
+        .microphone-box {
+            padding: 20px 15px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #0c1425;
+            text-align: center;
+        }
+
+        .mic-icon {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            margin: 0 auto 12px;
+            border-radius: 50%;
+            background: #272247;
+            font-size: 27px;
+        }
+
+        .mic-icon.recording {
+            background: #472333;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(255, 113, 133, 0.25);
+            }
+
+            50% {
+                box-shadow: 0 0 0 12px rgba(255, 113, 133, 0);
+            }
+        }
+
+        .mic-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .mic-description {
+            margin: 7px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .mic-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .mic-controls button {
+            flex: 1;
+        }
+
+        .activity-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .stat {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--panel-light);
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .stat-value {
+            margin-top: 6px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .subheading {
+            margin: 23px 0 12px;
+            font-size: 14px;
+        }
+
+        .activity-list, .conversation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .activity-list {
+            max-height: 430px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            padding: 25px 12px;
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .activity-card, .conversation-card {
+            min-width: 0;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            background: #0e1729;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .card-time {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .card-status {
+            flex-shrink: 0;
+            color: var(--yellow);
+            font-size: 11px;
+        }
+
+        .card-status.complete {
+            color: var(--green);
+        }
+
+        .transcript-label {
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .transcript-text {
+            margin-top: 6px;
+            font-size: 13px;
+            line-height: 1.65;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .translated-text {
+            margin-top: 7px;
+            font-size: 14px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .language-tag {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 5px 8px;
+            border: 1px solid #42386f;
+            border-radius: 6px;
+            background: #262044;
+            color: var(--accent-light);
+            font-size: 11px;
+        }
+
+        .play-button {
+            margin-top: 14px;
+            padding: 9px 12px;
+            border: 1px solid #494078;
+            border-radius: 8px;
+            background: #282248;
+            color: #e0d9ff;
+            font-size: 12px;
+        }
+
+        .play-button:hover {
+            background: #38305e;
+        }
+
+        .conversation-list {
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .conversation-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .conversation-toolbar p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .participant-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .participant-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--panel-light);
+            font-size: 12px;
+        }
+
+        .participant-name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .participant-language {
+            color: var(--accent-light);
+            text-align: right;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        footer {
+            margin-top: 24px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        @media (max-width: 900px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .activity-list {
+                max-height: 320px;
+            }
+
+            .conversation-list {
+                max-height: 600px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .page {
+                padding: 14px;
+            }
+
+            header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .registration-fields,
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .registration-actions {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .column-header {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <header>
+        <div class="brand">
+            <h1>Live Translation Room</h1>
+            <p>Speak naturally. Let everyone hear their preferred language.</p>
+        </div>
+
+        <div class="connection">
+            <span id="connectionDot" class="connection-dot"></span>
+            <span id="connectionText">Disconnected</span>
+        </div>
+    </header>
+
+
+    <!-- REGISTRATION -->
+
+    <section id="registrationPanel" class="panel registration">
+        <h2 class="section-heading">Join the conversation</h2>
+
+        <p class="section-description">
+            Register your name and the language you want to hear.
+            Incoming speech will be translated into your selected language.
+        </p>
+
+        <form id="registrationForm">
+            <div class="registration-fields">
+
+                <div class="field">
+                    <label for="participantName">Your name</label>
+
+                    <input
+                        id="participantName"
+                        name="name"
+                        type="text"
+                        maxlength="80"
+                        placeholder="Enter your name"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="targetLanguage">Language you want to hear</label>
+
+                    <select id="targetLanguage" name="target_language" required>
+                        <option value="te">Telugu</option>
+                        <option value="hi">Hindi</option>
+                        <option value="ta">Tamil</option>
+                        <option value="kn">Kannada</option>
+                        <option value="ml">Malayalam</option>
+                        <option value="en">English</option>
+                        <option value="fr">French</option>
+                        <option value="es">Spanish</option>
+                        <option value="de">German</option>
+                        <option value="ja">Japanese</option>
+                        <option value="zh">Chinese</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="registration-actions">
+                <button id="registerButton" class="primary-button" type="submit">
+                    Join room
+                </button>
+            </div>
+
+            <div id="registrationMessage" class="message" role="status"></div>
+        </form>
+    </section>
+
+
+    <!-- ROOM SUMMARY -->
+
+    <section id="roomSummary" class="panel room-summary">
+        <div class="summary-grid">
+
+            <div class="summary-item">
+                <div class="summary-label">Your name</div>
+                <div id="summaryName" class="summary-value">-</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">Your target language</div>
+                <div id="summaryLanguage" class="summary-value">-</div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">Registered participants</div>
+                <div id="summaryParticipants" class="summary-value">0</div>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- MAIN WORKSPACE -->
+
+    <main id="workspace" class="workspace hidden">
+
+        <!-- LEFT: LOCAL MICROPHONE ACTIVITY -->
+
+        <section class="panel">
+            <div class="column-header">
+                <div>
+                    <h2>Your microphone</h2>
+                    <p>Your captured audio chunks and microphone activity.</p>
+                </div>
+
+                <span id="micStatus" class="status-pill">Microphone off</span>
+            </div>
+
+            <div class="microphone-box">
+                <div id="micIcon" class="mic-icon">🎙️</div>
+
+                <p id="micTitle" class="mic-title">Microphone is off</p>
+
+                <p id="micDescription" class="mic-description">
+                    Start your microphone to send audio to the room.
+                </p>
+
+                <div class="mic-controls">
+                    <button id="startMicButton" class="primary-button" type="button">
+                        Start microphone
+                    </button>
+
+                    <button id="stopMicButton" class="danger-button" type="button" disabled>
+                        Stop
+                    </button>
+                </div>
+            </div>
+
+            <div class="activity-stats">
+                <div class="stat">
+                    <div class="stat-label">Chunks captured</div>
+                    <div id="chunksCaptured" class="stat-value">0</div>
+                </div>
+
+                <div class="stat">
+                    <div class="stat-label">Chunks processed</div>
+                    <div id="chunksProcessed" class="stat-value">0</div>
+                </div>
+            </div>
+
+            <h3 class="subheading">Your audio activity</h3>
+
+            <div id="activityList" class="activity-list">
+                <div id="activityEmpty" class="empty-state">
+                    Your captured audio chunks will appear here.
+                </div>
+            </div>
+        </section>
+
+
+        <!-- RIGHT: SHARED TRANSLATED CONVERSATION -->
+
+        <section class="panel">
+            <div class="column-header">
+                <div>
+                    <h2>Shared room conversation</h2>
+                    <p>
+                        Translated messages from room participants,
+                        ordered by original audio capture time.
+                    </p>
+                </div>
+
+                <span id="roomStatus" class="status-pill">Waiting</span>
+            </div>
+
+            <div class="conversation-toolbar">
+                <p>
+                    Translations may arrive out of order.
+                    This timeline sorts messages by capture timestamp.
+                </p>
+
+                <button id="clearConversationButton" class="secondary-button" type="button">
+                    Clear view
+                </button>
+            </div>
+
+            <div id="conversationList" class="conversation-list">
+                <div id="conversationEmpty" class="empty-state">
+                    No translated messages yet. Start a microphone
+                    on any registered client to begin the conversation.
+                </div>
+            </div>
+
+            <h3 class="subheading">Room participants</h3>
+
+            <div id="participantList" class="participant-list">
+                <div class="empty-state">
+                    Waiting for participants.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+
+    <footer>
+        Audio chunks are sent to the backend for transcription,
+        translation, and speech synthesis.
+    </footer>
+
+</div>
+
+
+<script>
+(() => {
+    "use strict";
+
+    // ========================================================
+    // CONFIGURATION
+    // ========================================================
+
+    const ROOM_ID = "main_room";
+    const CHUNK_DURATION_MS = 2000;
+
+    const LANGUAGE_NAMES = {
+        en: "English",
+        te: "Telugu",
+        hi: "Hindi",
+        ta: "Tamil",
+        kn: "Kannada",
+        ml: "Malayalam",
+        fr: "French",
+        es: "Spanish",
+        de: "German",
+        ja: "Japanese",
+        zh: "Chinese"
+    };
+
+
+    // ========================================================
+    // DOM REFERENCES
+    // ========================================================
+
+    const $ = (id) => document.getElementById(id);
+
+    const registrationPanel = $("registrationPanel");
+    const registrationForm = $("registrationForm");
+    const registrationMessage = $("registrationMessage");
+    const registerButton = $("registerButton");
+
+    const workspace = $("workspace");
+    const roomSummary = $("roomSummary");
+
+    const connectionDot = $("connectionDot");
+    const connectionText = $("connectionText");
+
+    const micStatus = $("micStatus");
+    const micIcon = $("micIcon");
+    const micTitle = $("micTitle");
+    const micDescription = $("micDescription");
+
+    const startMicButton = $("startMicButton");
+    const stopMicButton = $("stopMicButton");
+
+    const activityList = $("activityList");
+    const conversationList = $("conversationList");
+    const participantList = $("participantList");
+
+
+    // ========================================================
+    // APPLICATION STATE
+    // ========================================================
+
+    const socket = io();
+
+    let registered = false;
+    let registrationPending = false;
+
+    let participantName = "";
+    let targetLanguage = "";
+    let socketId = null;
+
+    let mediaStream = null;
+    let audioContext = null;
+    let mediaSource = null;
+    let scriptProcessor = null;
+
+    let microphoneActive = false;
+    let recordingStartedAt = 0;
+
+    let sampleRate = 0;
+    let pendingSamples = [];
+    let pendingSampleCount = 0;
+
+    let nextChunkNumber = 1;
+    let capturedCount = 0;
+    let processedCount = 0;
+
+    const activityCards = new Map();
+    const conversationCards = new Map();
+
+    // The playback buttons create independent audio elements.
+    // This keeps playback available without blocking capture.
+
+
+    // ========================================================
+    // GENERAL HELPERS
+    // ========================================================
+
+    function setMessage(message, type = "") {
+        registrationMessage.textContent = message;
+        registrationMessage.className = "message";
+
+        if (type) {
+            registrationMessage.classList.add(type);
+        }
+    }
+
+    function setConnection(connected) {
+        connectionDot.classList.toggle("online", connected);
+
+        connectionText.textContent = connected
+            ? "Socket connected"
+            : "Disconnected";
+
+        if (!connected) {
+            registered = false;
+            registrationPending = false;
+
+            registerButton.disabled = false;
+            registerButton.textContent = "Join room";
+
+            if (microphoneActive) {
+                stopMicrophone();
+            }
+
+            registrationPanel.classList.remove("hidden");
+            workspace.classList.add("hidden");
+            roomSummary.classList.remove("visible");
+
+            setMessage(
+                "Connection lost. Reconnect and register again.",
+                "error"
+            );
+        }
+    }
+
+    function languageName(code) {
+        return LANGUAGE_NAMES[code] || code || "Unknown";
+    }
+
+    function formatTime(value) {
+        if (value === undefined || value === null || value === "") {
+            return "Unknown time";
+        }
+
+        let date;
+
+        if (typeof value === "number") {
+            date = new Date(value);
+        } else {
+            date = new Date(value);
+        }
+
+        if (Number.isNaN(date.getTime())) {
+            return String(value);
+        }
+
+        return date.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            fractionalSecondDigits: 1
+        });
+    }
+
+    function captureTimestampValue(value) {
+        if (typeof value === "number") {
+            return value;
+        }
+
+        const parsed = Date.parse(value);
+
+        return Number.isNaN(parsed) ? Date.now() : parsed;
+    }
+
+    function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+
+        if (className) {
+            element.className = className;
+        }
+
+        if (text !== undefined) {
+            element.textContent = text;
+        }
+
+        return element;
+    }
+
+    function setMicInterface(active) {
+        microphoneActive = active;
+
+        micIcon.classList.toggle("recording", active);
+
+        micTitle.textContent = active
+            ? "Microphone is recording"
+            : "Microphone is off";
+
+        micDescription.textContent = active
+            ? "Audio is captured in short chunks and sent to the room."
+            : "Start your microphone to send audio to the room.";
+
+        micStatus.textContent = active
+            ? "Recording"
+            : "Microphone off";
+
+        micStatus.classList.toggle("active", active);
+
+        startMicButton.disabled = active || !registered;
+        stopMicButton.disabled = !active || !registered;
+    }
+
+    function updateChunkCounters() {
+        $("chunksCaptured").textContent = capturedCount;
+        $("chunksProcessed").textContent = processedCount;
+    }
+
+
+    // ========================================================
+    // REGISTRATION
+    // ========================================================
+
+    registrationForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        if (!socket.connected) {
+            setMessage(
+                "Waiting for the server connection.",
+                "error"
+            );
+            return;
+        }
+
+        if (registered || registrationPending) {
+            return;
+        }
+
+        participantName = $("participantName").value.trim();
+        targetLanguage = $("targetLanguage").value;
+
+        if (!participantName) {
+            setMessage("Enter your name.", "error");
+            return;
+        }
+
+        if (!LANGUAGE_NAMES[targetLanguage]) {
+            setMessage("Select a supported target language.", "error");
+            return;
+        }
+
+        registrationPending = true;
+        registerButton.disabled = true;
+        registerButton.textContent = "Joining...";
+
+        setMessage("Registering with the room...");
+
+        socket.emit("register", {
+            name: participantName,
+            target_language: targetLanguage,
+            room_id: ROOM_ID
+        });
+    });
+
+
+    socket.on("registration_result", (data) => {
+        registrationPending = false;
+
+        if (!data || !data.success) {
+            registerButton.disabled = false;
+            registerButton.textContent = "Join room";
+
+            setMessage(
+                data?.error || "Registration failed.",
+                "error"
+            );
+
+            return;
+        }
+
+        registered = true;
+
+        participantName = data.name || participantName;
+        targetLanguage = data.target_language || targetLanguage;
+        socketId = data.socket_id || socket.id;
+
+        registrationPanel.classList.add("hidden");
+        workspace.classList.remove("hidden");
+        roomSummary.classList.add("visible");
+
+        $("summaryName").textContent = participantName;
+
+        $("summaryLanguage").textContent =
+            languageName(targetLanguage);
+
+        $("summaryParticipants").textContent =
+            data.participant_count ?? 1;
+
+        $("roomStatus").textContent = "Room connected";
+        $("roomStatus").classList.add("active");
+
+        setMessage("Registration successful.", "success");
+
+        setMicInterface(false);
+
+        startMicButton.disabled = false;
+        stopMicButton.disabled = true;
+    });
+
+
+    // ========================================================
+    // ROOM STATUS AND PARTICIPANTS
+    // ========================================================
+
+    socket.on("room_status", (data) => {
+        if (!data) {
+            return;
+        }
+
+        if (data.connected && !data.registered && !registered) {
+            setMessage(
+                "Connected to the server. Register to join the room."
+            );
+        }
+
+        if (data.participant_count !== undefined) {
+            $("summaryParticipants").textContent =
+                data.participant_count;
+        }
+
+        if (Array.isArray(data.participants)) {
+            renderParticipants(data.participants);
+        }
+
+        if (registered) {
+            $("roomStatus").textContent =
+                `${data.participant_count ?? 1} participant(s)`;
+
+            $("roomStatus").classList.add("active");
+        }
+    });
+
+
+    function renderParticipants(participants) {
+        participantList.replaceChildren();
+
+        if (participants.length === 0) {
+            participantList.appendChild(
+                createElement(
+                    "div",
+                    "empty-state",
+                    "No registered participants."
+                )
+            );
+
+            return;
+        }
+
+        for (const participant of participants) {
+            const item = createElement("div", "participant-item");
+
+            const name = createElement(
+                "span",
+                "participant-name",
+                participant.name || "Participant"
+            );
+
+            const language = createElement(
+                "span",
+                "participant-language",
+                languageName(participant.target_language)
+            );
+
+            item.append(name, language);
+            participantList.appendChild(item);
+        }
+    }
+
+
+    // ========================================================
+    // MICROPHONE CAPTURE
+    // ========================================================
+
+    startMicButton.addEventListener("click", startMicrophone);
+    stopMicButton.addEventListener("click", stopMicrophone);
+
+
+    async function startMicrophone() {
+        if (!registered) {
+            setMessage("Register before starting the microphone.", "error");
+            return;
+        }
+
+        if (!socket.connected) {
+            setMessage("The server connection is unavailable.", "error");
+            return;
+        }
+
+        if (microphoneActive) {
+            return;
+        }
+
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    channelCount: 1,
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                }
+            });
+
+            audioContext = new (
+                window.AudioContext || window.webkitAudioContext
+            )();
+
+            await audioContext.resume();
+
+            sampleRate = audioContext.sampleRate;
+
+            mediaSource = audioContext.createMediaStreamSource(
+                mediaStream
+            );
+
+            // ScriptProcessor is used here for broad compatibility.
+            // Audio is collected in memory and split into fixed-size
+            // WAV chunks before being sent to the server.
+            scriptProcessor = audioContext.createScriptProcessor(
+                4096,
+                1,
+                1
+            );
+
+            pendingSamples = [];
+            pendingSampleCount = 0;
+
+            recordingStartedAt = Date.now();
+
+            nextChunkNumber = 1;
+
+            scriptProcessor.onaudioprocess = (event) => {
+                if (!microphoneActive) {
+                    return;
+                }
+
+                const input = event.inputBuffer.getChannelData(0);
+
+                // Copy the samples because the browser reuses
+                // the input buffer after this callback.
+                const copiedSamples = new Float32Array(input);
+
+                pendingSamples.push(copiedSamples);
+                pendingSampleCount += copiedSamples.length;
+
+                processAvailableChunks();
+            };
+
+            mediaSource.connect(scriptProcessor);
+
+            // The processor needs to be connected to the audio graph.
+            // A zero-gain output avoids audible microphone feedback.
+            const silentGain = audioContext.createGain();
+            silentGain.gain.value = 0;
+
+            scriptProcessor.connect(silentGain);
+            silentGain.connect(audioContext.destination);
+
+            scriptProcessor._silentGain = silentGain;
+
+            setMicInterface(true);
+
+            micDescription.textContent =
+                `Capturing audio in ${CHUNK_DURATION_MS / 1000}-second chunks.`;
+
+        } catch (error) {
+            console.error("Could not start microphone:", error);
+
+            cleanupMicrophone();
+
+            setMicInterface(false);
+
+            setMessage(
+                "Could not access the microphone. Check browser permissions and HTTPS/localhost.",
+                "error"
+            );
+        }
+    }
+
+
+    function processAvailableChunks() {
+        const samplesPerChunk = Math.floor(
+            sampleRate * CHUNK_DURATION_MS / 1000
+        );
+
+        while (
+            microphoneActive &&
+            pendingSampleCount >= samplesPerChunk
+        ) {
+            const chunkSamples = takeSamples(samplesPerChunk);
+
+            const capturedAt = Date.now();
+            const elapsedMs = capturedAt - recordingStartedAt;
+
+            const chunkNumber = nextChunkNumber++;
+
+            const audioBlob = encodeWav(
+                chunkSamples,
+                sampleRate
+            );
+
+            createActivityCard({
+                chunkNumber,
+                capturedAt,
+                elapsedMs
+            });
+
+            capturedCount++;
+            updateChunkCounters();
+
+            sendAudioChunk({
+                chunkNumber,
+                capturedAt,
+                elapsedMs,
+                audioBlob
+            });
+        }
+    }
+
+
+    function takeSamples(count) {
+        const output = new Float32Array(count);
+
+        let outputOffset = 0;
+
+        while (outputOffset < count) {
+            const first = pendingSamples[0];
+
+            const needed = count - outputOffset;
+            const copied = Math.min(first.length, needed);
+
+            output.set(
+                first.subarray(0, copied),
+                outputOffset
+            );
+
+            outputOffset += copied;
+
+            if (copied === first.length) {
+                pendingSamples.shift();
+            } else {
+                pendingSamples[0] = first.subarray(copied);
+            }
+        }
+
+        pendingSampleCount -= count;
+
+        return output;
+    }
+
+
+    function stopMicrophone() {
+        if (!microphoneActive && !mediaStream) {
+            return;
+        }
+
+        // Stop capture first so the callback does not create more chunks.
+        microphoneActive = false;
+
+        cleanupMicrophone();
+
+        setMicInterface(false);
+    }
+
+
+    function cleanupMicrophone() {
+        if (scriptProcessor) {
+            scriptProcessor.onaudioprocess = null;
+
+            try {
+                scriptProcessor.disconnect();
+            } catch (_) {}
+
+            if (scriptProcessor._silentGain) {
+                try {
+                    scriptProcessor._silentGain.disconnect();
+                } catch (_) {}
+            }
+
+            scriptProcessor = null;
+        }
+
+        if (mediaSource) {
+            try {
+                mediaSource.disconnect();
+            } catch (_) {}
+
+            mediaSource = null;
+        }
+
+        if (mediaStream) {
+            mediaStream.getTracks().forEach((track) => track.stop());
+            mediaStream = null;
+        }
+
+        if (audioContext) {
+            const context = audioContext;
+            audioContext = null;
+
+            context.close().catch((error) => {
+                console.warn("AudioContext close failed:", error);
+            });
+        }
+
+        pendingSamples = [];
+        pendingSampleCount = 0;
+    }
+
+
+    // ========================================================
+    // WAV ENCODING
+    // ========================================================
+
+    function encodeWav(samples, rate) {
+        const bytesPerSample = 2;
+        const dataSize = samples.length * bytesPerSample;
+
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeString(offset, value) {
+            for (let i = 0; i < value.length; i++) {
+                view.setUint8(offset + i, value.charCodeAt(i));
+            }
+        }
+
+        writeString(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, "WAVE");
+
+        writeString(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, rate, true);
+
+        view.setUint32(
+            28,
+            rate * bytesPerSample,
+            true
+        );
+
+        view.setUint16(32, bytesPerSample, true);
+        view.setUint16(34, 16, true);
+
+        writeString(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        let offset = 44;
+
+        for (let i = 0; i < samples.length; i++) {
+            let sample = Math.max(-1, Math.min(1, samples[i]));
+
+            const pcm = sample < 0
+                ? sample * 0x8000
+                : sample * 0x7fff;
+
+            view.setInt16(offset, pcm, true);
+
+            offset += 2;
+        }
+
+        return new Blob(
+            [buffer],
+            { type: "audio/wav" }
+        );
+    }
+
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onloadend = () => {
+                const result = reader.result;
+
+                if (typeof result !== "string") {
+                    reject(new Error("Could not read audio data."));
+                    return;
+                }
+
+                const commaIndex = result.indexOf(",");
+
+                if (commaIndex < 0) {
+                    reject(new Error("Invalid Base64 data URL."));
+                    return;
+                }
+
+                resolve(result.slice(commaIndex + 1));
+            };
+
+            reader.onerror = () => {
+                reject(reader.error || new Error("Audio read failed."));
+            };
+
+            reader.readAsDataURL(blob);
+        });
+    }
+
+
+    // ========================================================
+    // SEND AUDIO CHUNKS
+    // ========================================================
+
+    async function sendAudioChunk({
+        chunkNumber,
+        capturedAt,
+        elapsedMs,
+        audioBlob
+    }) {
+        const timestamp = new Date(capturedAt).toISOString();
+
+        try {
+            const audioBase64 = await blobToBase64(audioBlob);
+
+            if (!socket.connected || !registered) {
+                updateActivityStatus(
+                    chunkNumber,
+                    "Not sent",
+                    false
+                );
+                return;
+            }
+
+            socket.emit("audio_chunk", {
+                room_id: ROOM_ID,
+                chunk_number: chunkNumber,
+                captured_at: timestamp,
+                elapsed_ms: elapsedMs,
+                audio_base64: audioBase64
+            });
+
+            updateActivityStatus(
+                chunkNumber,
+                "Sent for processing",
+                false
+            );
+
+        } catch (error) {
+            console.error("Could not send audio chunk:", error);
+
+            updateActivityStatus(
+                chunkNumber,
+                "Send failed",
+                false
+            );
+        }
+    }
+
+
+    // ========================================================
+    // LOCAL AUDIO ACTIVITY CARDS
+    // ========================================================
+
+    function createActivityCard({
+        chunkNumber,
+        capturedAt,
+        elapsedMs
+    }) {
+        $("activityEmpty")?.remove();
+
+        const card = createElement("article", "activity-card");
+
+        const top = createElement("div", "card-top");
+
+        const titleGroup = createElement("div");
+
+        titleGroup.appendChild(
+            createElement(
+                "div",
+                "card-title",
+                `Audio chunk #${chunkNumber}`
+            )
+        );
+
+        titleGroup.appendChild(
+            createElement(
+                "div",
+                "card-time",
+                `Captured ${formatTime(capturedAt)}`
+            )
+        );
+
+        const status = createElement(
+            "span",
+            "card-status",
+            "Captured"
+        );
+
+        top.append(titleGroup, status);
+
+        const duration = createElement(
+            "div",
+            "transcript-label",
+            `Elapsed recording time: ${(elapsedMs / 1000).toFixed(1)} seconds`
+        );
+
+        card.append(top, duration);
+
+        card.dataset.sortTime = String(capturedAt);
+        card.dataset.chunkNumber = String(chunkNumber);
+
+        activityCards.set(chunkNumber, {
+            card,
+            status
+        });
+
+        activityList.prepend(card);
+    }
+
+
+    function updateActivityStatus(chunkNumber, text, complete) {
+        const entry = activityCards.get(chunkNumber);
+
+        if (!entry) {
+            return;
+        }
+
+        entry.status.textContent = text;
+        entry.status.classList.toggle("complete", complete);
+    }
+
+
+    // ========================================================
+    // RECEIVE THE SENDER'S RESULT
+    // ========================================================
+
+    socket.on("chunk_result", (data) => {
+        if (!data) {
+            return;
+        }
+
+        const chunkNumber = data.chunk_number;
+
+        if (data.success) {
+            processedCount++;
+            updateChunkCounters();
+
+            updateActivityStatus(
+                chunkNumber,
+                "Processed",
+                true
+            );
+
+            addConversationMessage(data, true);
+
+        } else {
+            updateActivityStatus(
+                chunkNumber,
+                "Processing failed",
+                false
+            );
+
+            console.error(
+                "Chunk processing failed:",
+                data.error
+            );
+        }
+    });
+
+
+    // ========================================================
+    // RECEIVE A TRANSLATED CHUNK FROM ANOTHER PARTICIPANT
+    // ========================================================
+
+    socket.on("translated_chunk", (data) => {
+        if (!data) {
+            return;
+        }
+
+        addConversationMessage(data, false);
+    });
+
+
+    socket.on("chunk_error", (data) => {
+        console.error("Audio chunk error:", data);
+
+        setMessage(
+            data?.error || "An audio chunk failed.",
+            "error"
+        );
+
+        if (data?.chunk_number !== undefined) {
+            updateActivityStatus(
+                data.chunk_number,
+                "Error",
+                false
+            );
+        }
+    });
+
+
+    // ========================================================
+    // CHRONOLOGICALLY ORDERED CONVERSATION
+    // ========================================================
+
+    function addConversationMessage(data, isOwnResult) {
+        const languageCode = data.target_language;
+
+        if (!languageCode) {
+            console.warn(
+                "Translation result has no target language.",
+                data
+            );
+            return;
+        }
+
+        const capturedAt = captureTimestampValue(
+            data.captured_at
+        );
+
+        const chunkNumber = data.chunk_number ?? "unknown";
+
+        const senderId = data.sender_id || socketId || "participant";
+
+        // The same chunk can be received as a local result and
+        // potentially appear via another event. Keep a stable key.
+        const key = [
+            senderId,
+            chunkNumber,
+            languageCode
+        ].join(":");
+
+        if (conversationCards.has(key)) {
+            return;
+        }
+
+        $("conversationEmpty")?.remove();
+
+        const card = createElement(
+            "article",
+            "conversation-card"
+        );
+
+        const top = createElement("div", "card-top");
+        const titleGroup = createElement("div");
+
+        const speakerLabel = isOwnResult
+            ? `${participantName} (you)`
+            : `Participant ${String(senderId).slice(0, 8)}`;
+
+        titleGroup.appendChild(
+            createElement(
+                "div",
+                "card-title",
+                `${speakerLabel} · Chunk #${chunkNumber}`
+            )
+        );
+
+        titleGroup.appendChild(
+            createElement(
+                "div",
+                "card-time",
+                `Captured ${formatTime(capturedAt)}`
+            )
+        );
+
+        const status = createElement(
+            "span",
+            "card-status complete",
+            "Translated"
+        );
+
+        top.append(titleGroup, status);
+        card.appendChild(top);
+
+        const transcriptLabel = createElement(
+            "div",
+            "transcript-label",
+            "Original English transcript"
+        );
+
+        const transcript = createElement(
+            "div",
+            "transcript-text",
+            data.transcript || "No transcript returned."
+        );
+
+        const translatedLabel = createElement(
+            "div",
+            "transcript-label",
+            `Translation · ${languageName(languageCode)}`
+        );
+
+        const translatedText = createElement(
+            "div",
+            "translated-text",
+            data.translated_text || "No translated text returned."
+        );
+
+        const tag = createElement(
+            "span",
+            "language-tag",
+            languageName(languageCode)
+        );
+
+        card.append(
+            transcriptLabel,
+            transcript,
+            translatedLabel,
+            translatedText,
+            tag
+        );
+
+        if (data.audio_base64) {
+            const playButton = createElement(
+                "button",
+                "play-button",
+                "▶ Play translated audio"
+            );
+
+            playButton.type = "button";
+
+            playButton.addEventListener("click", async () => {
+                try {
+                    const audio = new Audio(
+                        `data:audio/mpeg;base64,${data.audio_base64}`
+                    );
+
+                    await audio.play();
+                } catch (error) {
+                    console.error(
+                        "Audio playback failed:",
+                        error
+                    );
+
+                    setMessage(
+                        "Audio playback failed in this browser.",
+                        "error"
+                    );
+                }
+            });
+
+            card.appendChild(playButton);
+        }
+
+        card.dataset.sortTime = String(capturedAt);
+        card.dataset.messageKey = key;
+
+        conversationCards.set(key, card);
+
+        conversationList.appendChild(card);
+
+        sortConversationByCaptureTime();
+    }
+
+
+    function sortConversationByCaptureTime() {
+        const cards = Array.from(
+            conversationList.querySelectorAll(
+                ".conversation-card"
+            )
+        );
+
+        cards.sort((a, b) => {
+            const timeA = Number(a.dataset.sortTime);
+            const timeB = Number(b.dataset.sortTime);
+
+            if (timeA !== timeB) {
+                return timeA - timeB;
+            }
+
+            // Stable tie-breaker for chunks captured at the same time.
+            const numberA = Number(
+                a.querySelector(".card-title")
+                    ?.textContent.match(/Chunk #(\d+)/)?.[1] || 0
+            );
+
+            const numberB = Number(
+                b.querySelector(".card-title")
+                    ?.textContent.match(/Chunk #(\d+)/)?.[1] || 0
+            );
+
+            return numberA - numberB;
+        });
+
+        for (const card of cards) {
+            conversationList.appendChild(card);
+        }
+    }
+
+
+    // ========================================================
+    // CLEAR CONVERSATION VIEW
+    // ========================================================
+
+    $("clearConversationButton").addEventListener("click", () => {
+        conversationCards.clear();
+        conversationList.replaceChildren();
+
+        conversationList.appendChild(
+            createElement(
+                "div",
+                "empty-state",
+                "Conversation view cleared. New translated messages will appear here."
+            )
+        );
+    });
+
+
+    // ========================================================
+    // SOCKET CONNECTION LIFECYCLE
+    // ========================================================
+
+    socket.on("connect", () => {
+        socketId = socket.id;
+
+        setConnection(true);
+
+        if (!registered) {
+            setMessage(
+                "Connected to the server. Enter your details to join."
+            );
+        }
+    });
+
+
+    socket.on("disconnect", (reason) => {
+        console.warn("Socket disconnected:", reason);
+
+        setConnection(false);
+    });
+
+
+    socket.on("connect_error", (error) => {
+        console.error("Socket connection error:", error);
+
+        setMessage(
+            "Could not connect to the server. Check that Flask is running.",
+            "error"
+        );
+    });
+
+
+    // ========================================================
+    // INITIAL STATE
+    // ========================================================
+
+    setMicInterface(false);
+
+    startMicButton.disabled = true;
+    stopMicButton.disabled = true;
+
+    updateChunkCounters();
+
+})();
+</script>
+
+</body>
+</html>

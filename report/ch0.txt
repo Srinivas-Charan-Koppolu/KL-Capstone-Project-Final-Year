@@ -1,0 +1,565 @@
+
+# **1. OUTER COVER PAGE**
+
+Use the official KL University cover template and logo. The following is the text content.
+
+KONERU LAKSHMAIAH EDUCATION FOUNDATION
+
+&#x20;(Deemed to be University)
+
+Vaddeswaram, Andhra Pradesh, India
+
+DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING
+
+CLUSTER A – SOFTWARE SYSTEMS ENGINEERING
+
+CAPSTONE PROJECT REPORT
+
+on
+
+CONTEXT-PRESERVING MULTILINGUAL CALL TRANSCRIPTION WITH OVERLAP RECONCILIATION
+
+Submitted in partial fulfilment of the requirements for the award of the degree of
+
+BACHELOR OF TECHNOLOGY
+
+in
+
+COMPUTER SCIENCE AND ENGINEERING
+
+Submitted by
+
+| Name                       | University ID |
+| -------------------------- | ------------- |
+| Koppolu Srinivas Charan    | 2300033153    |
+| Maddipoti Raashmi Phanitya | 2300033101    |
+| Yarlagadda Bhavana         | 2300030748    |
+
+Project Guide: [Guide Name]
+
+Academic Year: 2026–2027
+
+KLEF, VADDESWARAM
+
+# **2. INNER TITLE PAGE**
+
+KONERU LAKSHMAIAH EDUCATION FOUNDATION
+
+(Deemed to be University)
+
+Department of Computer Science and Engineering
+
+Cluster A – Software Systems Engineering
+
+CONTEXT-PRESERVING MULTILINGUAL CALL TRANSCRIPTION WITH OVERLAP RECONCILIATION
+
+A Capstone Project Report
+
+Submitted in partial fulfilment of the requirements for the award of the degree of Bachelor of Technology in Computer Science and Engineering
+
+Submitted by
+
+| Student Name               | University ID |
+| -------------------------- | ------------- |
+| Koppolu Srinivas Charan    | 2300033153    |
+| Maddipoti Raashmi Phanitya | 2300033101    |
+| Yarlagadda Bhavana         | 2300030748    |
+
+Under the guidance of
+
+[Guide Name]
+
+Department of Computer Science and Engineering
+
+KLEF, Vaddeswaram, Andhra Pradesh
+
+Academic Year 2026–2027
+
+# **3. STUDENT DECLARATION AND ORIGINALITY STATEMENT**
+
+Place this on a separate page. Each student should sign if the university requires individual signatures.
+
+STUDENT DECLARATION AND ORIGINALITY STATEMENT
+
+We hereby declare that the capstone project report entitled **“Context-Preserving Multilingual Call Transcription with Overlap Reconciliation”** is submitted in partial fulfilment of the requirements for the award of the Bachelor of Technology degree in Computer Science and Engineering at Koneru Lakshmaiah Education Foundation (Deemed to be University), Vaddeswaram.
+
+We declare that this report documents the work carried out by our project team under the guidance of [Guide Name]. The technical implementation, experiments, analysis, and conclusions presented in this report are based on the project work undertaken by us and the supporting evidence available.
+
+We further declare that sources of information, literature, software, libraries, tools, and other resources used in the development of the project and preparation of this report have been acknowledged wherever applicable.
+
+We acknowledge the use of AI-assisted tools, where applicable, in accordance with the University's academic integrity and responsible AI-use requirements. We remain responsible for verifying the technical accuracy, originality, integrity, and completeness of the submitted work.
+
+We understand that any violation of academic integrity, including plagiarism, fabrication, misrepresentation of results, or misuse of intellectual property, is subject to the applicable institutional regulations.
+
+**Place:** Vaddeswaram
+
+**Date:** [Date of Submission]
+
+| Student Name               | University ID | Signature                            |
+| -------------------------- | ------------- | ------------------------------------ |
+| Koppolu Srinivas Charan    | 2300033153    | \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| Maddipoti Raashmi Phanitya | 2300033101    | \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| Yarlagadda Bhavana         | 2300030748    | \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+
+# **4. PROJECT COMPLETION CERTIFICATE**
+
+PROJECT COMPLETION CERTIFICATE
+
+This is to certify that the capstone project report entitled **“Context-Preserving Multilingual Call Transcription with Overlap Reconciliation”** has been prepared and submitted by the following students of the Department of Computer Science and Engineering, Koneru Lakshmaiah Education Foundation (Deemed to be University), Vaddeswaram, Andhra Pradesh, as part of the requirements for the Bachelor of Technology degree in Computer Science and Engineering.
+
+| Student Name               | University ID |
+| -------------------------- | ------------- |
+| Koppolu Srinivas Charan    | 2300033153    |
+| Maddipoti Raashmi Phanitya | 2300033101    |
+| Yarlagadda Bhavana         | 2300030748    |
+
+The project work documented in this report was carried out under the guidance of [Guide Name], Department of Computer Science and Engineering, KLEF.
+
+This report presents the project objectives, literature review, requirements, architecture, implementation, verification, performance evaluation, outcomes, limitations, and future work corresponding to the documented capstone proceedings.
+
+**Project Guide**
+
+Name: [Guide Name]
+
+Designation: [Designation]
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+**Head of Department / Authorized Faculty**
+
+Name: [Name]
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Date: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+*Use the official university certificate wording if a prescribed certificate is provided. This draft should not be treated as a pre-issued university certificate.*
+
+# **5. APPROVAL / EVALUATION SHEET**
+
+Include this page only if required by your department or the official report template.
+
+CAPSTONE PROJECT APPROVAL / EVALUATION SHEET
+
+**Project Title:** Context-Preserving Multilingual Call Transcription with Overlap Reconciliation
+
+**Cluster:** Cluster A – Software Systems Engineering
+
+**Programme:** Bachelor of Technology – Computer Science and Engineering
+
+**Academic Year:** 2026–2027
+
+**Team Members:**
+
+| Name                       | University ID |
+| -------------------------- | ------------- |
+| Koppolu Srinivas Charan    | 2300033153    |
+| Maddipoti Raashmi Phanitya | 2300033101    |
+| Yarlagadda Bhavana         | 2300030748    |
+
+The capstone project report and implementation have been submitted for evaluation in accordance with the applicable capstone project requirements of the Department of Computer Science and Engineering, KLEF.
+
+| Evaluation Component                | Marks / Grade            | Evaluator Remarks    |
+| ----------------------------------- | ------------------------ | -------------------- |
+| Project Planning and Requirements   | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Architecture and Engineering Design | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Implementation and Integration      | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Verification and Validation         | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Results and Technical Analysis      | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Report Quality and Documentation    | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| Presentation and Viva-Voce          | \_\_\_\_\_\_\_\_\_\_     | \_\_\_\_\_\_\_\_\_\_ |
+| **Total / Final Grade**             | **\_\_\_\_\_\_\_\_\_\_** |                      |
+
+**Project Guide / Internal Evaluator**
+
+Name: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+**External Evaluator (if applicable)**
+
+Name: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Signature: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+**Date:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+*Do not fill marks, approval statements, evaluator details, or signatures before the actual evaluation.*
+
+# **6. ACKNOWLEDGEMENTS**
+
+ACKNOWLEDGEMENTS
+
+We would like to express our sincere gratitude to Koneru Lakshmaiah Education Foundation (Deemed to be University), Vaddeswaram, for providing us with the academic environment, resources, and opportunities to undertake this capstone project as part of our Bachelor of Technology programme.
+
+We extend our sincere thanks to the Department of Computer Science and Engineering and Cluster A – Software Systems Engineering for providing the framework and guidance required to carry out this project.
+
+We are grateful to our project guide, [Guide Name], for the guidance, feedback, encouragement, and technical direction provided throughout the project. The guidance received during the project planning, design, implementation, integration, and evaluation stages contributed significantly to the development of the system.
+
+We also thank the faculty members and evaluators who provided valuable suggestions and feedback during the project review stages, helping us refine our engineering decisions and improve the implementation.
+
+Finally, we express our gratitude to our families, friends, and everyone who supported us throughout the development and completion of this project.
+
+— The Project Team
+
+# **7. ABSTRACT**
+
+ABSTRACT
+
+Multilingual communication in online meetings, collaborative discussions, and educational environments presents challenges when participants speak a common language but require translated information in different target languages. Conventional chunk-based speech processing systems may introduce latency, lose contextual continuity, or produce transcripts in an order inconsistent with the original conversation when processing occurs concurrently. This project presents a concurrent, context-preserving multilingual call transcription and translation system designed to process individual participant audio streams and deliver translated text and synthesized speech to room participants.
+
+The system integrates browser-based microphone capture, approximately two-second audio chunking, Socket.IO communication, room-level language deduplication, bounded concurrent job scheduling, in-memory FFmpeg audio decoding, Whisper-based speech recognition, multilingual translation using GPT-4o-mini through OpenRouter, and concurrent Microsoft Edge Text-to-Speech synthesis. Participant streams are processed independently without pre-ASR audio mixing. Chunk metadata and capture timestamps are preserved to enable chronological transcript presentation when processing results arrive out of order. A bounded JobManager with four worker threads, a queue capacity of 32, and stale-job expiration provides controlled concurrent scheduling.
+
+Translation model benchmarking demonstrated that GPT-4o-mini reduced mean translation latency by 73.39% and API cost by 41.00% compared with Nex-N2.5-Pro for the evaluated four-language workload. Sequential pipeline evaluation demonstrated approximately 19.94% reduction in server pipeline latency and 19.80% reduction in client latency. A four-user concurrent load test recorded seven completed requests out of eight, with a mean client latency of 7,174 ms. Stage-level measurements identified queue waiting, WhisperPool waiting, speech recognition, translation, and speech synthesis as major processing stages.
+
+The implemented system establishes a concurrent multilingual processing architecture and a measurable performance baseline. However, cross-chunk acoustic overlap reconciliation, the intended end-to-end latency target of below 2,000 ms, extended validation with eight to sixteen concurrent speakers, and comprehensive multilingual quality evaluation remain future work.
+
+The system provides an engineering foundation for multilingual communication support in collaborative and educational environments.
+
+# **8. KEYWORDS**
+
+KEYWORDS
+
+Multilingual Speech Transcription, Context Preservation, Concurrent Processing, Automatic Speech Recognition (ASR), Whisper.cpp, Speech Translation, Text-to-Speech (TTS), Audio Chunking, Chronological Ordering, Bounded Job Scheduling, Multilingual Communication, Socket.IO, FFmpeg, GPT-4o-mini, Overlap Reconciliation.
+
+# **9. PROJECT AT A GLANCE**
+
+PROJECT AT A GLANCE
+
+| Category                    | Details                                                                                                                                            |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project Title               | Context-Preserving Multilingual Call Transcription with Overlap Reconciliation                                                                     |
+| University                  | Koneru Lakshmaiah Education Foundation (Deemed to be University)                                                                                   |
+| Department                  | Department of Computer Science and Engineering                                                                                                     |
+| Cluster                     | Cluster A – Software Systems Engineering                                                                                                           |
+| Degree                      | Bachelor of Technology – CSE                                                                                                                       |
+| Academic Year               | 2026–2027                                                                                                                                          |
+| Project Guide               | [Guide Name]                                                                                                                                       |
+| Team Lead                   | Koppolu Srinivas Charan – 2300033153                                                                                                               |
+| Team Members                | Maddipoti Raashmi Phanitya – 2300033101; Yarlagadda Bhavana – 2300030748                                                                           |
+| Project Type                | Software Systems Engineering / AI-Based Multilingual Communication                                                                                 |
+| Primary Domain              | Speech Processing, Multilingual AI, Concurrent Systems                                                                                             |
+| Project Objective           | Context-preserving concurrent transcription and multilingual speech translation for collaborative communication.                                   |
+| Frontend                    | HTML5, CSS3, JavaScript                                                                                                                            |
+| Backend                     | Python, Flask, Flask-SocketIO                                                                                                                      |
+| Audio Processing            | FFmpeg, NumPy                                                                                                                                      |
+| ASR                         | Whisper.cpp / pywhispercpp, Whisper base                                                                                                           |
+| Translation                 | OpenRouter API, GPT-4o-mini                                                                                                                        |
+| Speech Synthesis            | Microsoft Edge TTS                                                                                                                                 |
+| Concurrency                 | JobManager, worker threads, WhisperPool, asyncio                                                                                                   |
+| Audio Chunking              | Approximately 2-second audio chunks                                                                                                                |
+| Target Languages            | English, Telugu, Hindi, Tamil, Kannada, Malayalam, French, Spanish, German, Japanese and Chinese                                                   |
+| Queue Configuration         | 4 worker threads, capacity 32                                                                                                                      |
+| Translation Model Benchmark | Nex-N2.5-Pro vs GPT-4o-mini                                                                                                                        |
+| Concurrent Evaluation       | Four virtual users, eight total requests                                                                                                           |
+| Core Outcomes               | Context preservation, concurrent multilingual processing, chronological transcript ordering, translation optimization, concurrent speech synthesis |
+| Current Limitations         | Acoustic overlap reconciliation, extended scalability validation, below-2-second latency validation and formal multilingual quality evaluation     |
+| Intended Applications       | Multilingual classrooms, collaborative meetings, conferences and communication support                                                             |
+
+# **10. TEAM CONTRIBUTIONS AND RESPONSIBLE USE OF AI-ASSISTED TOOLS**
+
+TEAM CONTRIBUTIONS AND RESPONSIBLE USE OF AI-ASSISTED TOOLS
+
+## **10.1 Team Contributions**
+
+The capstone project was collaboratively developed by the following team members, with contributions distributed across architecture, audio processing, speech recognition, translation, speech synthesis, integration, testing, and performance evaluation.
+
+| Team Member                | University ID | Objective Mapping | Major Contributions                                                                                                    |
+| -------------------------- | ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Koppolu Srinivas Charan    | 2300033153    | O1, O2, O4        | Architecture, context metadata, chronological UI sorting, concurrent processing transition and JobManager worker pool. |
+| Maddipoti Raashmi Phanitya | 2300033101    | O2, O3            | FFmpeg PCM processing, WhisperPool, context-preserving translation prompts and model benchmarking.                     |
+| Yarlagadda Bhavana         | 2300030748    | O1, O3, O5        | Concurrent Edge TTS, language failure isolation, Socket.IO routing, load-test harness and stage latency analysis.      |
+
+## **10.2 Responsible Use of AI-Assisted Tools**
+
+AI-assisted tools were used as supporting resources during project development and report preparation, where applicable.
+
+Their use included assistance with technical explanations, drafting and refining documentation, understanding implementation concepts, organizing report sections, and supporting technical problem-solving.
+
+AI-assisted outputs were treated as suggestions and were subject to review, verification, and modification by the project team. AI tools were not treated as substitutes for experimental validation, technical judgment, or responsibility for the submitted work.
+
+The team remains responsible for:
+
+- Verifying the correctness of technical explanations, implementation details, and results.
+- Ensuring that the reported measurements correspond to actual experimental evidence.
+- Reviewing and validating code used in the project.
+- Ensuring that literature references and citations are accurate and retrievable.
+- Maintaining academic integrity and avoiding fabricated results or unsupported claims.
+- Complying with applicable university guidelines on AI-assisted tools.
+
+*Adjust this disclosure to reflect the actual tools used and their roles. Do not claim tool usage that did not occur.*
+
+# **TABLE OF CONTENTS**
+
+Generate this automatically in Microsoft Word after applying Heading 1, Heading 2 and Heading 3 styles. The following is the structural outline to use.
+
+PRELIMINARY PAGES
+
+- Outer Cover Page
+- Inner Title Page
+- Student Declaration and Originality Statement
+- Project Completion Certificate
+- Approval / Evaluation Sheet
+- Acknowledgements
+- Abstract
+- Keywords
+- Project at a Glance
+- Team Contributions and Responsible Use of AI-Assisted Tools
+- Table of Contents
+- List of Figures
+- List of Tables
+- List of Abbreviations / Acronyms
+- List of Symbols / Notations
+
+CHAPTER 1 – PROJECT CONTEXT, PROBLEM DEFINITION AND OBJECTIVES
+
+- 1.1 Project Context
+- 1.2 Problem Definition
+- 1.3 Stakeholders, Beneficiaries and Operating Context
+- 1.4 Problem Statement, Project Mandate and Final Goal
+- 1.5 Project Scope, Assumptions, Constraints and Dependencies
+- 1.6 Project Objectives and Measurable Success Criteria
+- 1.7 Intended Technical Outcome and Real-World Impact
+- 1.8 Sustainable Development Goal Alignment
+- 1.9 Report Organisation
+
+CHAPTER 2 – LITERATURE REVIEW, EXISTING SOLUTIONS AND IDENTIFIED GAP
+
+- 2.1 Review Protocol and Scope
+- 2.2 Scientific and Technical Literature
+- 2.3 Industry Systems and Applicable Engineering Standards
+- 2.4 Comparative Analysis of Existing Approaches
+- 2.5 Limitations, Contradictions and Unresolved Engineering Needs
+- 2.6 Evidence-Backed Research and Engineering Gap
+- 2.7 Positioning of the Proposed System
+- 2.8 Consequences for Requirements, Design and Validation
+
+CHAPTER 3 – REQUIREMENTS SPECIFICATION AND ACCEPTANCE CRITERIA
+
+- 3.1 Users, Actors, Usage Scenarios and Operating Environment
+- 3.2 Functional Requirements
+- 3.3 Quality-Attribute Requirements
+- 3.4 Data Requirements
+- 3.5 External Interfaces and Compatibility Requirements
+- 3.6 Security Requirements
+- 3.7 AI and Model Requirements
+- 3.8 Deployment and Operational Requirements
+- 3.9 Acceptance Matrix and Requirement Traceability
+
+CHAPTER 4 – SYSTEM ARCHITECTURE, DATA DESIGN AND ENGINEERING DECISIONS
+
+- 4.1 Alternative Architectures and Decision Criteria
+- 4.2 System Context, External Systems and Trust Boundaries
+- 4.3 Container, Component and Service Architecture
+- 4.4 Interface Design: APIs, Events, Messages, File Formats and Errors
+- 4.5 Data Architecture: Schema, Lifecycle, Consistency and Retention
+- 4.6 AI and Model Architecture
+- 4.7 Security Architecture
+- 4.8 Deployment Topology, Capacity, Scaling, Resilience and Observability
+- 4.9 Architecture Decision Records and As-Built Engineering Decisions
+
+CHAPTER 5 – SYSTEM IMPLEMENTATION, INTEGRATION AND DEPLOYMENT
+
+- 5.1 Repository Structure and Module Mapping
+- 5.2 Implemented Processing Workflow
+- 5.3 Component Implementation Details
+- 5.4 Integration Strategy and Integration Issues
+- 5.5 Runtime Configuration and Environment
+- 5.6 Deployment, Release and Reproducibility
+
+CHAPTER 6 – VERIFICATION, VALIDATION, SECURITY AND OPERATIONAL RELIABILITY
+
+- 6.1 Test Strategy, Environment, Fixtures, Oracles and Traceability
+- 6.2 Unit and Component Tests for Critical Logic
+- 6.3 API/Contract, Integration and End-to-End Tests
+- 6.4 Data-Quality and Model-Evaluation Tests
+- 6.5 Performance, Load, Latency, Scalability and Resource Tests
+- 6.6 Security, Privacy, Abuse and Input-Handling Tests
+- 6.7 Reliability, Recovery, Retry, Timeout, Backup/Restore and Rollback Tests
+- 6.8 Accessibility, Usability and User-Acceptance Tests
+- 6.9 Defect and Issue Closure, Failed Tests, Accepted Waivers and Residual Operational Risks
+
+CHAPTER 7 – RESULTS, PERFORMANCE EVALUATION AND DISCUSSION
+
+- 7.1 Experimental Environment and Hardware Baseline
+- 7.2 Translation Model Benchmark
+- 7.3 Sequential Pipeline Latency Evaluation
+- 7.4 Concurrent Load-Test Evaluation
+- 7.5 Processing-Stage Latency Analysis
+- 7.6 Logging Optimization: Preliminary Estimate
+- 7.7 Comparative Discussion of Results
+- 7.8 Limitations of Experimental Evaluation
+- 7.9 Results Summary
+
+CHAPTER 8 – OUTCOMES, IMPACT, SUSTAINABILITY AND FEASIBILITY
+
+- 8.1 Planned vs. Achieved Technical Outcomes
+- 8.2 Techno-Economic Feasibility and Sustainability
+- 8.3 Social Impact and Intended Beneficiaries
+- 8.4 SDG Alignment
+- 8.5 Technical Feasibility
+- 8.6 Operational Feasibility
+- 8.7 Risk, Sustainability and Future Feasibility Considerations
+- 8.8 Overall Outcomes and Feasibility Summary
+
+CHAPTER 9 – PROJECT EXECUTION, REVIEW-GATE CLOSURE AND TEAM CONTRIBUTIONS
+
+- 9.1 Semester VII and VIII Milestone Synthesis
+- 9.2 G0, R1, PDR, CDR and Final Defence Decision/Closure Summary
+- 9.3 Material Risks, Issues, Deviations and Change Decisions
+- 9.4 Evidence, Release, Configuration Management and Reproducibility Status
+- 9.5 Team Organisation and Individual Contribution by Objective/Work Package
+- 9.6 Professional, Ethical, Safety, Legal, Licence and AI/Tool-Use Responsibilities
+- 9.7 Dissemination, Intellectual Property and External Engagement
+
+CHAPTER 10 – CONCLUSIONS, CONTRIBUTIONS, LIMITATIONS AND FUTURE WORK
+
+- 10.1 Mandate-Level Conclusion
+- 10.2 Objective-by-Objective Conclusion and Final Status
+- 10.3 Original Engineering and Scientific Contributions
+- 10.4 Limitations, Residual Risks and Unproven Claims
+- 10.5 Recommendations for Deployment, Redesign, Scale-Up, Validation and Research
+- 10.6 Prioritised and Feasible Next Work
+- 10.7 Final Conclusion
+
+REFERENCES
+
+APPENDICES
+
+- Appendix A – Objective-to-Evidence Traceability Matrix
+- Appendix B – Requirements and Acceptance Evidence
+- Appendix C – Architecture Decision Records
+- Appendix D – Test Cases and Test Results
+- Appendix E – Benchmark and Performance Data
+- Appendix F – Configuration and Reproducibility Artefacts
+- Appendix G – Additional Technical Evidence
+
+*Include only appendices that contain actual evidence or useful artefacts. Remove empty or unsupported appendices.*
+
+# **12. LIST OF FIGURES**
+
+Update figure titles and page numbers after finalizing the diagrams and document pagination.
+
+| Figure No. | Figure Title                                           | Page No.   |
+| ---------- | ------------------------------------------------------ | ---------- |
+| Figure 3.1 | System Use-Case Diagram                                | \_\_\_\_\_ |
+| Figure 4.1 | System Context and Trust Boundaries                    | \_\_\_\_\_ |
+| Figure 4.2 | Component Architecture of the Proposed System          | \_\_\_\_\_ |
+| Figure 4.3 | Processing Sequence and Interface Interaction          | \_\_\_\_\_ |
+| Figure 4.4 | Logical Data Model / Data Relationships                | \_\_\_\_\_ |
+| Figure 4.5 | AI Processing and Model Architecture                   | \_\_\_\_\_ |
+| Figure 4.6 | Deployment Topology                                    | \_\_\_\_\_ |
+| Figure 5.1 | Implemented Multilingual Processing Workflow           | \_\_\_\_\_ |
+| Figure 5.2 | Deployment and Runtime Configuration                   | \_\_\_\_\_ |
+| Figure 7.1 | Translation Benchmark Experimental Setup (if included) | \_\_\_\_\_ |
+| Figure 7.2 | Single-Target Translation Latency Comparison           | \_\_\_\_\_ |
+| Figure 7.3 | Four-Target Translation Latency Comparison             | \_\_\_\_\_ |
+| Figure 7.4 | Sequential Pipeline Latency Comparison                 | \_\_\_\_\_ |
+| Figure 7.5 | Concurrent Load-Test Performance                       | \_\_\_\_\_ |
+| Figure 7.6 | Processing-Stage Latency Breakdown                     | \_\_\_\_\_ |
+
+*Some figure titles may be adjusted to match the final diagrams and charts actually included in the report. Use Word's automatic List of Figures feature rather than manually maintaining page numbers.*
+
+# **13. LIST OF TABLES**
+
+| Table No.  | Table Title                                                            | Page No.   |
+| ---------- | ---------------------------------------------------------------------- | ---------- |
+| Table 2.1  | Comparative Analysis of Existing Approaches                            | \_\_\_\_\_ |
+| Table 3.1  | Functional Requirements Specification                                  | \_\_\_\_\_ |
+| Table 3.2  | Quality-Attribute Requirements                                         | \_\_\_\_\_ |
+| Table 3.3  | Interface Timeout and Constraints                                      | \_\_\_\_\_ |
+| Table 3.4  | Acceptance Matrix and Requirement Traceability                         | \_\_\_\_\_ |
+| Table 4.1  | Component-to-Objective Mapping                                         | \_\_\_\_\_ |
+| Table 4.2  | Architecture Decision Records                                          | \_\_\_\_\_ |
+| Table 4.3  | System Capacity and Configuration Assumptions (if numbered separately) | \_\_\_\_\_ |
+| Table 5.1  | Repository Structure and Module Mapping                                | \_\_\_\_\_ |
+| Table 5.2  | Dependencies and Runtime Configuration                                 | \_\_\_\_\_ |
+| Table 6.1  | Integration and End-to-End Test Summary                                | \_\_\_\_\_ |
+| Table 6.2  | Concurrent Load-Test Summary                                           | \_\_\_\_\_ |
+| Table 6.3  | Processing-Stage Latency Breakdown                                     | \_\_\_\_\_ |
+| Table 6.4  | Defect, Issue and Residual Risk Register                               | \_\_\_\_\_ |
+| Table 7.1  | Single-Target Translation Benchmark                                    | \_\_\_\_\_ |
+| Table 7.2  | Four-Target Translation Benchmark                                      | \_\_\_\_\_ |
+| Table 7.3  | Translation Cost Comparison                                            | \_\_\_\_\_ |
+| Table 7.4  | Sequential Pipeline Latency Comparison                                 | \_\_\_\_\_ |
+| Table 7.5  | Concurrent Load-Test Summary                                           | \_\_\_\_\_ |
+| Table 7.6  | Processing-Stage Latency Analysis                                      | \_\_\_\_\_ |
+| Table 7.7  | Consolidated Performance Results                                       | \_\_\_\_\_ |
+| Table 8.1  | Planned vs. Achieved Technical Outcomes                                | \_\_\_\_\_ |
+| Table 8.2  | Risk, Sustainability and Future Feasibility Considerations             | \_\_\_\_\_ |
+| Table 9.1  | Semester-Level Milestone Synthesis                                     | \_\_\_\_\_ |
+| Table 9.2  | Review-Gate Closure and Continuation Schedule                          | \_\_\_\_\_ |
+| Table 9.3  | Engineering Change Register                                            | \_\_\_\_\_ |
+| Table 9.4  | Evidence and Configuration Management Status                           | \_\_\_\_\_ |
+| Table 9.5  | Individual Team Contribution Matrix                                    | \_\_\_\_\_ |
+| Table 10.1 | Objective Closure Summary                                              | \_\_\_\_\_ |
+| Table 10.2 | Prioritised Future Work Plan                                           | \_\_\_\_\_ |
+
+*Verify table numbering against the final report. If a table is merged, removed, or renamed, update this list through Word's automatic List of Tables function.*
+
+# **14. LIST OF ABBREVIATIONS / ACRONYMS**
+
+| Abbreviation | Full Form                                                        |
+| ------------ | ---------------------------------------------------------------- |
+| ADR          | Architecture Decision Record                                     |
+| AI           | Artificial Intelligence                                          |
+| API          | Application Programming Interface                                |
+| ASR          | Automatic Speech Recognition                                     |
+| CDR          | Critical Design Review                                           |
+| CPU          | Central Processing Unit                                          |
+| CUDA         | Compute Unified Device Architecture                              |
+| FIFO         | First-In, First-Out                                              |
+| FFmpeg       | Fast Forward Moving Picture Experts Group (multimedia framework) |
+| GPU          | Graphics Processing Unit                                         |
+| HTTP         | Hypertext Transfer Protocol                                      |
+| ICT          | Information and Communication Technology                         |
+| ISO          | International Organization for Standardization                   |
+| JSON         | JavaScript Object Notation                                       |
+| LID          | Language Identification                                          |
+| LLM          | Large Language Model                                             |
+| MANET        | Mobile Ad-hoc Network                                            |
+| MP3          | MPEG Audio Layer III                                             |
+| PCM          | Pulse-Code Modulation                                            |
+| PDR          | Preliminary Design Review                                        |
+| PO           | Program Outcome                                                  |
+| SDG          | Sustainable Development Goal                                     |
+| SBOM         | Software Bill of Materials                                       |
+| SO           | Student Outcome                                                  |
+| TCP          | Transmission Control Protocol                                    |
+| TTS          | Text-to-Speech                                                   |
+| UI           | User Interface                                                   |
+| VAD          | Voice Activity Detection                                         |
+| WAV          | Waveform Audio File Format                                       |
+| WebSocket    | Full-duplex communication protocol over a network                |
+| Whisper      | Automatic Speech Recognition Model                               |
+| YAML         | YAML Ain't Markup Language                                       |
+
+*Remove abbreviations that are never used in the final report and add any additional abbreviations used frequently in the technical chapters.*
+
+# **15. LIST OF SYMBOLS / NOTATIONS**
+
+*Include this page only if the report uses symbols, mathematical expressions, or technical notation requiring a dedicated explanation. Since this report primarily uses engineering measurements and technical abbreviations, this section is optional.*
+
+| Symbol / Notation             | Description                                                |
+| ----------------------------- | ---------------------------------------------------------- |
+| \\(n\\)                       | Number of experimental observations or test runs.          |
+| \\(K\\)                       | Number of unique target languages requested within a room. |
+| \\(t\\)                       | Time or elapsed processing duration.                       |
+| \\(t\_{\text{latency}}\\)     | Processing or response latency.                            |
+| \\(t\_{\text{queue}}\\)       | Queue waiting duration.                                    |
+| \\(t\_{\text{ASR}}\\)         | Speech recognition processing duration.                    |
+| \\(t\_{\text{translation}}\\) | Translation processing duration.                           |
+| \\(t\_{\text{TTS}}\\)         | Speech synthesis processing duration.                      |
+| \\(\mu\\)                     | Mean of a measured dataset.                                |
+| Median                        | Middle observation in an ordered dataset.                  |
+| \\(\sigma\\)                  | Standard deviation of a measured dataset.                  |
+| %                             | Percentage.                                                |
+| ms                            | Milliseconds.                                              |
+| s                             | Seconds.                                                   |
+| req/s                         | Requests per second.                                       |
+| MiB                           | Mebibytes.                                                 |
+| USD                           | United States Dollar.                                      |
+
+

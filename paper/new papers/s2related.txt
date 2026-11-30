@@ -1,0 +1,108 @@
+# Version 3 — Section II: Related Work
+
+For this section, we’ll move beyond listing papers and compare their approaches with our own system. The key is to explain what established research already achieves, what it measures, and where our implementation-based evaluation fits.
+
+I verified the publication details for the following research sources using their original publication pages:
+
+- SeamlessM4T — multilingual speech and text translation.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://arxiv.org\&sz=32)
+
+  arXiv
+
+- StreamSpeech — simultaneous speech-to-speech translation, published at ACL 2024.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://aclanthology.org\&sz=32)
+
+  ACL Anthology
+
+- Whisper — multilingual speech recognition, published at ICML 2023.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://proceedings.mlr.press\&sz=32)
+
+  Proceedings of Machine Learning Research
+
+- COMET — neural machine-translation evaluation, published at EMNLP 2020.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://aclanthology.org\&sz=32)
+
+  ACL Anthology
+
+- BLEU Meets COMET — combining lexical and neural evaluation metrics, published at EAMT 2023.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://aclanthology.org\&sz=32)
+
+  ACL Anthology
+
+
+
+These papers cover different parts of our work. They should not all be cited as if they directly validate our particular architecture or performance results.
+
+## II. Related Work — ready to copy
+
+## II. RELATED WORK
+
+### A. Multilingual Speech-to-Speech Translation
+
+Recent research has investigated unified models capable of processing speech and text across multiple languages. SeamlessM4T provides a multilingual and multimodal translation framework supporting speech-to-speech translation, speech-to-text translation, text-to-speech translation, text-to-text translation, and automatic speech recognition [1]. Its broad task coverage illustrates the potential of unified models to reduce the need for separately orchestrated components. However, reproducing such a framework's capabilities requires a different implementation and evaluation setup from the modular system examined in this paper.
+
+StreamSpeech investigates simultaneous speech-to-speech translation, where translated speech is generated while the source speech is still being received. Its multi-task learning approach combines speech recognition, translation, synthesis, and a policy for controlling when target speech should be produced [2]. This is particularly relevant to communication applications because translation quality alone does not determine whether translated output arrives in time to support a natural conversation. The present implementation follows a cascaded architecture rather than StreamSpeech's unified simultaneous translation approach. Accordingly, StreamSpeech provides a research reference for the broader problem, not evidence that the current prototype achieves simultaneous translation performance comparable to that system.
+
+### B. Automatic Speech Recognition in Cascaded Pipelines
+
+Automatic speech recognition is an important component of cascaded speech translation because its transcript becomes the input to the subsequent translation stage. Radford et al. introduced Whisper, a speech recognition system trained using large-scale weak supervision on multilingual and multitask audio data [3]. Their work demonstrates the potential of large-scale training for robust speech recognition across varied conditions and tasks.
+
+The present prototype uses Whisper.cpp through a Python interface to transcribe captured audio before translation. Unlike an end-to-end evaluation of speech recognition alone, the system-level objective here is to examine the combined processing pipeline. Recognition errors can alter the information supplied to the translation model, while recognition time contributes to the total processing delay. Therefore, the performance of the deployed pipeline must be evaluated using its actual runtime configuration rather than inferred solely from results reported for the original Whisper research.
+
+### C. Translation Quality and Evaluation
+
+Machine translation evaluation requires more than comparing output strings or measuring response time. Rei et al. introduced COMET, a neural framework designed to estimate translation quality using information from the source input and reference translation, with evaluation against human judgments [4]. Such approaches provide a foundation for assessing whether a faster translation system also produces translations that preserve meaning.
+
+Nevertheless, automatic metrics have limitations. Glushkova et al. examined combinations of lexical and neural evaluation metrics in BLEU Meets COMET, highlighting that the approaches can provide complementary information and that neural metrics may fail to identify certain critical translation errors, including changes to named entities and numbers [5]. This is important for meeting translation, where an incorrect name, date, number, or negation may materially change a message.
+
+The current experiments compare the latency of two hosted translation models and include a small number of illustrative translation outputs. They do not include reference-based scoring, systematic human assessment, or a sufficiently large multilingual test set. Consequently, the recorded latency differences cannot establish that one model produces better translations. A more complete evaluation should combine repeated latency measurements with suitable quality assessment, including human review by fluent speakers where feasible.
+
+### D. Positioning of the Present Work
+
+The studies discussed above investigate multilingual translation capabilities, simultaneous speech generation, speech recognition, or translation evaluation. The present work has a narrower implementation-oriented objective: to document a browser-based cascaded speech-to-speech pipeline and characterize preliminary latency measurements from its hosted translation stage and server-side processing pipeline.
+
+The evaluation distinguishes individual translation-request timings from the timing of a complete server-side pipeline run and from user-perceived capture-to-playback delay. It also reports a separate workload in which several target languages are requested together. These measurements provide an initial description of the implemented system, but they do not establish statistical superiority, production scalability, or translation-quality superiority. The contribution is therefore an initial empirical characterization of this particular implementation, with a clearly defined basis for more extensive and reproducible evaluation.
+
+## References for Section II
+
+Continue the numbering from Section I. Do not duplicate references [1] and [2] in your bibliography; they are already listed there.
+
+[3] Whisper — original speech recognition paper
+
+A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, “Robust Speech Recognition via Large-Scale Weak Supervision,” in Proceedings of the 40th International Conference on Machine Learning, vol. 202, pp. 28492–28518, 2023.
+
+- Original publication: [Proceedings of Machine Learning Research](https://proceedings.mlr.press/v202/radford23a.html)
+- DOI: [10.48550/arXiv.2212.04356](https://doi.org/10.48550/arXiv.2212.04356)
+
+[4] COMET — neural translation evaluation
+
+R. Rei, C. Stewart, A. C. Farinha, and A. Lavie, “COMET: A Neural Framework for MT Evaluation,” in Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing, pp. 2685–2702, 2020.
+
+- Original publication: [ACL Anthology](https://aclanthology.org/2020.emnlp-main.213/)
+- DOI: [10.18653/v1/2020.emnlp-main.213](https://doi.org/10.18653/v1/2020.emnlp-main.213)
+
+[5] Complementary machine translation metrics
+
+T. Glushkova, C. Zerva, and A. F. T. Martins, “BLEU Meets COMET: Combining Lexical and Neural Metrics Towards Robust Machine Translation Evaluation,” in Proceedings of the 24th Annual Conference of the European Association for Machine Translation, pp. 47–58, 2023.
+
+\- Original publication: [ACL Anthology](https://aclanthology.org/2023.eamt-1.6/)
+
+## Research review: what we have and what still needs work
+
+Established research foundation
+
+We now have sources for multilingual speech translation, simultaneous translation, speech recognition, and translation-quality evaluation.
+
+Additional sources worth investigating
+
+Research on latency evaluation for cascaded speech translation, online processing, and real-time communication. We should also document the exact Whisper.cpp implementation and the official documentation for the software components we use.
+
+Evidence still missing
+
+Our current results do not establish translation-quality superiority, end-to-end user-perceived latency, or scalability. The Related Work section must not imply otherwise.
+

@@ -1,0 +1,150 @@
+Old System - Overview
+[Before the current system on realtime and situational based]
+
+The project is a real-time multilingual audio-to-audio translation system that allows participants in a shared room to communicate using different languages.
+
+The system processes audio through the following pipeline:
+
+Audio conversion using FFmpeg.
+Speech-to-text transcription using Whisper.cpp through pywhispercpp.
+Text translation using the OpenRouter API.
+Translation response decoding and parsing.
+Text-to-speech generation using Microsoft Edge TTS.
+Translated audio delivery through Socket.IO.
+
+The system maintains participant registrations, room membership, and target-language preferences. It determines the required target languages based on the participants registered in a room.
+
+1. Translation Models
+
+Two translation models were evaluated through OpenRouter:
+
+Nex-N2.5-Pro (nex-agi/nex-n2.5-pro)
+GPT-4o-mini (openai/gpt-4o-mini)
+2. Supported Languages
+
+The system is configured for 11 languages:
+
+Language	Code
+English	en
+Telugu	te
+Hindi	hi
+Tamil	ta
+Kannada	kn
+Malayalam	ml
+French	fr
+Spanish	es
+German	de
+Japanese	ja
+Chinese	zh
+3. Experimental Results
+A. Initial Single-Target Translation
+
+One observation per model and language.
+
+Language	Nex-N2.5-Pro (ms)	GPT-4o-mini (ms)	Reduction
+Telugu	3470.170	1578.617	54.5%
+Hindi	5187.178	1349.500	74.0%
+Tamil	4774.673	1553.277	67.5%
+Malayalam	4257.476	1145.494	73.1%
+Average	4422.374	1406.722	68.2%
+B. Initial Three-Target Translation
+
+One source transcript was translated into Telugu, Hindi, and Tamil. Three observations per model.
+
+Metric	Nex-N2.5-Pro	GPT-4o-mini
+Average (ms)	15083.978	2148.712
+Median (ms)	13125.599	2098.081
+
+Average latency reduction: 85.75%.
+
+C. Additional Nine-Run Malayalam Benchmark
+
+Source text: "Hello everyone. Welcome to our meeting."
+
+Nine requests per model, with temperature 0.2 and a two-second delay between requests.
+
+Metric	Nex-N2.5-Pro	GPT-4o-mini
+Successful requests	9/9	9/9
+Mean latency (ms)	3921.226	2033.928
+Median latency (ms)	3631.016	1989.298
+Minimum (ms)	2248.384	1071.022
+Maximum (ms)	6212.044	3018.393
+Standard deviation (ms)	1309.959	611.306
+Total API cost (USD)	0.00040218	0.00030285
+Latency reduction: 48.13%.
+API cost reduction: 24.70%.
+D. Additional Nine-Run Four-Target Benchmark
+
+One API request generated translations in Malayalam, Telugu, Tamil, and Hindi.
+
+Metric	Nex-N2.5-Pro	GPT-4o-mini
+Successful requests	9/9	9/9
+Mean latency (ms)	11728.710	3120.668
+Median latency (ms)	10587.771	3125.627
+Minimum (ms)	9326.806	2679.175
+Maximum (ms)	16416.979	3598.060
+Standard deviation (ms)	2310.430	306.592
+Total API cost (USD)	0.00117344	0.00069270
+Latency reduction: 73.39%.
+API cost reduction: 41.00%.
+4. Full Audio-to-Audio Pipeline Results
+
+Three complete pipeline executions per model were conducted using Telugu as the target language.
+
+Average Stage Latencies
+Processing Stage	Nex-N2.5-Pro (ms)	GPT-4o-mini (ms)
+Audio conversion	61.090	61.498
+Whisper transcription	780.024	789.074
+Translation request	2462.039	1617.636
+TTS generation (total stage)	982.055	960.661
+Total pipeline latency	4290.020	3434.402
+
+Full-pipeline average latency reduction: 19.94%.
+
+Translation-request latency was the largest contributor to the observed processing time. Audio conversion, transcription, and TTS timings were relatively similar between the models.
+
+5. Socket.IO Functional Testing
+
+Testing was performed using test_socket_load.py.
+
+Input:
+
+File: input.wav
+File size: 63,700 bytes
+Recognized text: "How are you?"
+Telugu translation: "మీరు ఎలా ఉన్నారు?"
+Generated audio payload: 11,232 bytes
+Registered participants: 2
+Room: main_room
+Client-Measured Results
+Metric	Nex-N2.5-Pro	GPT-4o-mini
+Successful submissions	3/3	3/3
+Average latency (ms)	4322.09	3466.32
+
+Client latency reduction: 19.80%.
+
+All six sequential submissions passed.
+
+Important: The websocket-client dependency was unavailable, so the tests used Socket.IO polling transport. WebSocket-specific performance was not evaluated.
+
+6. Main Findings
+GPT-4o-mini recorded lower translation latency in all tested translation-only configurations.
+The greatest measured translation-only improvement was 85.75% in the initial three-target experiment.
+The additional four-language benchmark showed a 73.39% latency reduction.
+GPT-4o-mini also recorded lower API costs in both additional nine-run benchmarks.
+Full-pipeline latency improved by 19.94%.
+All Socket.IO sequential functional tests passed.
+The system successfully performed audio transcription, Telugu translation, speech synthesis, and event delivery.
+7. Limitations
+Initial single-target language measurements contain only one observation per model and language.
+Full-pipeline experiments contain only three observations per model.
+Additional repeated benchmarks cover Malayalam and a four-language request, not every language individually.
+Full audio-to-audio measurements cover Telugu only.
+Socket.IO tests used two participants and sequential submissions.
+WebSocket transport performance remains untested.
+Concurrent multi-sender processing and large-scale scalability have not been established.
+Translation quality has not been formally evaluated.
+CPU, memory, throughput, and long-duration stability have not been comprehensively measured.
+External API latency may vary due to network conditions, provider load, and inference or scheduling behavior.
+The experiments do not establish rate limiting as the cause of latency variation.
+8. Important Instructions for Future AI Assistance

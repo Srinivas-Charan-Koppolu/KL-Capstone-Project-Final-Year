@@ -1,0 +1,38 @@
+[
+  {
+    "scenario": "single-language-te",
+    "chunk_number": 1,
+    "sender": "LoadTest-1-te",
+    "sender_language": "te",
+    "status": "PASS",
+    "latency_ms": 5570.942,
+    "expected_outputs": 2,
+    "received_outputs": 2,
+    "errors": "",
+    "transcript": "How are you?"
+  },
+  {
+    "scenario": "single-language-te",
+    "chunk_number": 2,
+    "sender": "LoadTest-1-te",
+    "sender_language": "te",
+    "status": "PASS",
+    "latency_ms": 4387.12,
+    "expected_outputs": 2,
+    "received_outputs": 2,
+    "errors": "",
+    "transcript": "How are you?"
+  },
+  {
+    "scenario": "single-language-te",
+    "chunk_number": 3,
+    "sender": "LoadTest-1-te",
+    "sender_language": "te",
+    "status": "PASS",
+    "latency_ms": 3008.206,
+    "expected_outputs": 2,
+    "received_outputs": 2,
+    "errors": "",
+    "transcript": "How are you?"
+  }
+]

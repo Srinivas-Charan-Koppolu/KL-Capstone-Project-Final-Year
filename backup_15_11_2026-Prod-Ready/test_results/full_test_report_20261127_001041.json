@@ -1,0 +1,176 @@
+{
+  "test": {
+    "started_at": "2026-11-26T18:40:30.453891+00:00",
+    "finished_at": "2026-11-26T18:40:41.316338+00:00",
+    "duration_seconds": 10.862,
+    "server_url": "http://127.0.0.1:5000",
+    "room_id": "main_room",
+    "audio_file": "E:\\Programming\\Projects\\AI\\sts\\backup_15_11_2026-Prod-Ready\\input.wav",
+    "virtual_users": 4,
+    "requests_per_user": 2,
+    "expected_requests": 8,
+    "submitted_requests": 8,
+    "terminal_events_received": 8,
+    "successful_terminal_events": 7,
+    "failed_terminal_events": 1,
+    "missing_terminal_events": [],
+    "client_latency_ms": {
+      "count": 8,
+      "mean": 7185.5,
+      "median": 7281.5,
+      "min": 4609.0,
+      "max": 10063.0,
+      "p95": 10063.0
+    },
+    "target_languages_assigned": [
+      "en",
+      "te",
+      "hi",
+      "ta"
+    ],
+    "all_requests_reached_terminal_event": true,
+    "wall_time_seconds": 10.86
+  },
+  "socket_events": {
+    "chunk_complete": 7,
+    "chunk_error": 1,
+    "chunk_result": 7,
+    "translated_chunk": 21
+  },
+  "registrations": {
+    "LOAD_TEST_USER_01": {
+      "success": true,
+      "registered": true,
+      "socket_id": "akEkGFs5_Hk0rbPiAAAB",
+      "name": "LOAD_TEST_USER_01",
+      "target_language": "en",
+      "room_id": "main_room",
+      "required_languages": [
+        "en"
+      ],
+      "participant_count": 1
+    },
+    "LOAD_TEST_USER_02": {
+      "success": true,
+      "registered": true,
+      "socket_id": "FQKo63U5NN-w481kAAAD",
+      "name": "LOAD_TEST_USER_02",
+      "target_language": "te",
+      "room_id": "main_room",
+      "required_languages": [
+        "en",
+        "te"
+      ],
+      "participant_count": 2
+    },
+    "LOAD_TEST_USER_03": {
+      "success": true,
+      "registered": true,
+      "socket_id": "OE0f9eweNUJ8cnMkAAAF",
+      "name": "LOAD_TEST_USER_03",
+      "target_language": "hi",
+      "room_id": "main_room",
+      "required_languages": [
+        "en",
+        "hi",
+        "te"
+      ],
+      "participant_count": 3
+    },
+    "LOAD_TEST_USER_04": {
+      "success": true,
+      "registered": true,
+      "socket_id": "i1wV5gvozeRk_7nnAAAH",
+      "name": "LOAD_TEST_USER_04",
+      "target_language": "ta",
+      "room_id": "main_room",
+      "required_languages": [
+        "en",
+        "hi",
+        "ta",
+        "te"
+      ],
+      "participant_count": 4
+    }
+  },
+  "send_errors": [],
+  "requests": [
+    {
+      "chunk_id": "LOAD_TEST_USER_01_001_d0d0242b",
+      "user": "LOAD_TEST_USER_01",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_01",
+      "client_observed_latency_ms": 4812.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_01_002_d0d0242b",
+      "user": "LOAD_TEST_USER_01",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_01",
+      "client_observed_latency_ms": 7297.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_02_001_d0d0242b",
+      "user": "LOAD_TEST_USER_02",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_02",
+      "client_observed_latency_ms": 5906.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_02_002_d0d0242b",
+      "user": "LOAD_TEST_USER_02",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_02",
+      "client_observed_latency_ms": 10063.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_03_001_d0d0242b",
+      "user": "LOAD_TEST_USER_03",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_03",
+      "client_observed_latency_ms": 4609.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_03_002_d0d0242b",
+      "user": "LOAD_TEST_USER_03",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_03",
+      "client_observed_latency_ms": 9469.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_04_001_d0d0242b",
+      "user": "LOAD_TEST_USER_04",
+      "status": "completed",
+      "terminal_event": "chunk_complete",
+      "error": null,
+      "received_by": "LOAD_TEST_USER_04",
+      "client_observed_latency_ms": 8062.0
+    },
+    {
+      "chunk_id": "LOAD_TEST_USER_04_002_d0d0242b",
+      "user": "LOAD_TEST_USER_04",
+      "status": "failed",
+      "terminal_event": "chunk_error",
+      "error": "Chunk expired in queue (server overloaded).",
+      "received_by": "LOAD_TEST_USER_04",
+      "client_observed_latency_ms": 7266.0
+    }
+  ],
+  "notes": [
+    "A chunk_complete event means the sender received the server's final completion event; inspect its status field for pipeline outcomes such as completed, no_speech, or tts_failed.",
+    "chunk_result and translated_chunk are delivery events and can occur multiple times per request because results are routed to room participants.",
+    "Use the server-side test_results.txt for queue wait, ASR, OpenRouter, TTS, delivery, and end-to-end stage analytics."
+  ]
+}

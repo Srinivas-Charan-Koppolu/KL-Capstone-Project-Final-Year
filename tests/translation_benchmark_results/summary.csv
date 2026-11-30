@@ -1,0 +1,3 @@
+﻿model_name,model_id,attempted_runs,successful_runs,failed_runs,mean_latency_ms,median_latency_ms,min_latency_ms,max_latency_ms,stddev_latency_ms,mean_reported_cost_usd,total_reported_cost_usd
+Nex-N2.5-Pro,nex-agi/nex-n2.5-pro,9,9,0,11728.71,10587.771,9326.806,16416.979,2310.43,0.00013038,0.00117344
+GPT-4o-mini,openai/gpt-4o-mini,9,9,0,3120.668,3125.627,2679.175,3598.06,306.592,7.697e-05,0.0006927

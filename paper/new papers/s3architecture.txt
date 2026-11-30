@@ -1,0 +1,79 @@
+# Version 3 — Section III: System Architecture and Design
+
+## III. System Architecture and Design — ready to copy
+
+### A. Overall Architecture
+
+The system follows a cascaded processing architecture in which audio captured by a browser is processed by a backend pipeline consisting of audio conversion, automatic speech recognition, text translation, and speech synthesis. The architecture separates client-side audio interaction from server-side language processing, allowing the processing stages to be examined independently.
+
+**Figure 1** illustrates the principal processing path, from microphone capture to translated-audio playback. The implementation uses Flask with Flask-SocketIO for backend communication. Flask-SocketIO supports event-based, bidirectional communication between clients and a Flask application [6]. The translation stage communicates with a hosted language model through the OpenRouter chat-completions API [7], while speech generation uses the `edge-tts` Python package [8].
+
+### B. Browser Client and Communication Layer
+
+The browser client is responsible for capturing microphone audio, transmitting audio chunks to the backend, receiving translated output, and supporting audio playback. Socket.IO events provide the communication mechanism between the browser and the Flask backend. The application processes incoming audio through its backend pipeline and returns translated output through the event-based communication layer.
+
+The communication layer serves as the interface between the client and the processing pipeline. Its role should be distinguished from the computational work performed by the recognition, translation, and synthesis components. The time taken by a server-side processing stage does not, by itself, measure the complete delay experienced by a browser user.
+
+### C. Audio Processing and Speech Recognition
+
+After receiving an audio chunk, the backend prepares the audio for transcription. The implementation uses FFmpeg-based audio conversion before invoking Whisper.cpp through a Python interface. Whisper is a multilingual speech recognition model trained using large-scale weak supervision [3], while Whisper.cpp provides a C/C++ implementation of Whisper inference [9].
+
+The recognition stage produces the source-language transcript consumed by the translation stage. Since the subsequent translation depends on the recognized text, errors in transcription can affect the meaning and correctness of the final translated output. The recognition duration is also one component of the overall server-side processing time.
+
+### D. Hosted Translation and Speech Synthesis
+
+The recognized transcript is passed to a hosted language model through OpenRouter. The selected model produces translated text for the requested target language. The application parses and validates the response before passing the translated text to the synthesis stage. OpenRouter exposes a chat-completions API for sending model requests and receiving responses [7].
+
+The synthesis stage uses `edge-tts` to generate target-language speech from the translated text [8]. The generated audio is then returned to the browser for playback. Because translation and synthesis are distinct stages, their durations are measured separately where instrumentation is available. The latency of a hosted translation request should not be interpreted as the latency of the entire speech-to-speech pipeline.
+
+### E. Room Management and Target-Language Routing
+
+The backend includes a room-management component that associates participants with a communication room and their requested target languages. The manager derives the target languages required by the participants in a room so that translated output can be prepared and routed according to those requirements.
+
+This component supports multilingual delivery at the application level. Its responsibilities are distinct from speech recognition and translation: it determines which target-language outputs are needed and which participants should receive them. The present evaluation includes a separate multi-target-language workload, but it does not establish production-scale capacity or performance under concurrent multi-user traffic.
+
+### F. Processing Flow and Measurement Boundaries
+
+The principal processing sequence is:
+
+1. Capture microphone audio in the browser.
+2. Transmit audio chunks to the Flask backend using Socket.IO.
+3. Convert the received audio into the format required by the recognition stage.
+4. Transcribe the audio using Whisper.cpp.
+5. Submit the transcript to a hosted translation model through OpenRouter.
+6. Parse and validate the translated text.
+7. Generate speech using Edge TTS.
+8. Return translated output for delivery and playback in the browser.
+
+The experimental instrumentation records selected processing-stage durations and a server-side pipeline total. These measurements provide an initial view of where processing time is spent. They do not necessarily include browser-side capture, all network transit, playback buffering, or the time at which the listener first hears the translated audio. Consequently, this paper reports server-side pipeline latency and translation-request latency as separate measures rather than treating either as a complete measure of user-perceived response time.
+
+## References to add to your bibliography
+
+Continue numbering from the five references in Section II.
+
+[6] Flask-SocketIO documentation
+
+Flask-SocketIO, “Getting Started,” Flask-SocketIO Documentation. Available: [https://flask-socketio.readthedocs.io/en/stable/getting_started.html](https://flask-socketio.readthedocs.io/en/stable/getting_started.html)
+
+[7] OpenRouter API documentation
+
+OpenRouter, “Create a Chat Completion,” OpenRouter API Documentation. Available: [https://openrouter.ai/docs/api/api-reference/chat/send-chat-completion-request](https://openrouter.ai/docs/api/api-reference/chat/send-chat-completion-request)
+
+[8] Edge TTS software repository
+
+R. Y. (rany2), “edge-tts: Use Microsoft Edge’s online text-to-speech service from Python,” software repository. Available: [https://github.com/rany2/edge-tts](https://github.com/rany2/edge-tts)
+
+[9] Whisper.cpp software repository
+
+G. Gerganov and contributors, “whisper.cpp: Port of OpenAI’s Whisper model in C/C++,” software repository. Available: [https://github.com/ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp)
+
+These are implementation references, not peer-reviewed research papers. That is appropriate for documenting software components; our related-work claims should continue to rely primarily on original research publications.
+
+## Figure placement
+
+Insert the architecture image immediately after the opening paragraph of Section III, under the caption:
+
+Fig. 1. Architecture of the browser-based multilingual speech-to-speech translation system.
+
+One note: the existing image shows the main processing pipeline but does not explicitly depict room management and participant routing. The text covers those components, so we can retain the image for this draft. Before final submission, we should consider updating it to show the room manager and routing path.
+

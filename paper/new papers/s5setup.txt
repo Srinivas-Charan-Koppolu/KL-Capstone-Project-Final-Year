@@ -1,0 +1,52 @@
+## V. EXPERIMENTAL SETUP
+
+### A. Implementation Environment
+
+The prototype was implemented using a Python-based backend and a browser-based client. Flask and Flask-SocketIO provide the server-side application and event-driven communication between the client and backend. The speech-processing pipeline uses FFmpeg for audio conversion, Whisper.cpp through the `pywhispercpp` interface for speech recognition, an OpenRouter-hosted language model for translation, and Microsoft Edge TTS through the `edge-tts` Python package for speech synthesis.
+
+The client captures microphone audio and supports playback of translated speech. For live communication, the backend associates participants with rooms and their requested target languages. The server processes incoming audio through the cascaded pipeline and routes the resulting translated outputs according to the registered language preferences.
+
+### B. Models and Language Configuration
+
+Two hosted translation models were considered in the latency experiments: `nex-agi/nex-n2.5-pro` and `openai/gpt-4o-mini`. The single-target experiment used the English sentence “Hello everyone. Welcome to our meeting.” and evaluated translations into Telugu, Hindi, Tamil, and Malayalam.
+
+The multi-target experiment requested translations into Telugu, Hindi, and Tamil. The complete server-side pipeline trace used `nex-agi/nex-n2.5-pro` and Telugu as its target language. Whisper.cpp performed speech recognition before translation, while Edge TTS generated speech from the translated text.
+
+The model identifiers above describe the translation models used in the recorded tests. The exact Whisper model variant, speech-synthesis voice identifiers, language-specific synthesis settings, and model-service versions should be recorded from the implementation before the experiment is considered fully reproducible.
+
+### C. Workloads and Recorded Measurements
+
+Three workloads were examined, as summarized in Table I.
+
+| Workload                      | Configuration                                                             | Recorded observations                          | Primary measurement                    |
+| ----------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------- |
+| Single-target translation     | One fixed English sentence; four target languages; two translation models | One observation per model–language combination | Translation-request completion time    |
+| Multi-target translation      | Telugu, Hindi, and Tamil; two translation models                          | Three runs per model                           | Multi-target workload completion time  |
+| Complete server-side pipeline | Audio input; Whisper.cpp; hosted translation; Edge TTS; Telugu output     | One recorded execution                         | Stage-level and total pipeline timings |
+
+The experiments were analyzed separately because they measure different workloads and do not share identical measurement boundaries. In particular, the single-target translation results are not interpreted as full-pipeline measurements, and the multi-target results are not combined with the single-target observations.
+
+### D. Timing Instrumentation
+
+The server-side pipeline recorded timing values for audio conversion, speech recognition, the hosted translation request, response decoding, translation parsing and validation, text-to-speech generation, and total pipeline execution. These measurements were used to compare the observed duration of the translation request with the other recorded stages in the complete-pipeline trace.
+
+All reported timing values are expressed in milliseconds. The measurements represent the instrumentation recorded during the respective executions. They should not be interpreted as a controlled benchmark across hardware or network environments because a complete record of those conditions is not available.
+
+### E. Reproducibility Considerations
+
+Reproducing these experiments requires recording the software and model versions, execution environment, audio input properties, model configuration, target-language settings, and exact timing boundaries. Hosted-model response times may vary with network conditions, service load, model routing, and other factors outside the local application.
+
+The current measurements provide a preliminary characterization of the implemented prototype rather than a statistically controlled performance evaluation. Future experiments should use repeated trials under documented conditions and report measures of variability. A separate client-side measurement should also capture the interval from microphone capture to translated-audio playback to evaluate user-perceived delay.
+
+## Before final submission
+
+This section is drafted from the implementation details and experiments established so far. To make it reproducible, fill in the following only after checking your actual code and test environment:
+
+- Operating system and hardware specifications.
+- Python version and relevant package versions.
+- Exact Whisper model variant and audio sampling configuration.
+- Exact Edge TTS voice configuration for each language.
+- Audio duration, format, and sample rate used in the full-pipeline experiment.
+- Whether the recorded timings were collected locally or on the deployed server.
+
+Table numbering: I used “Table I” as a placeholder. Renumber it according to the order of tables in your final paper.

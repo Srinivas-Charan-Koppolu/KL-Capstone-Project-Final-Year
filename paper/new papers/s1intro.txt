@@ -1,0 +1,54 @@
+# Version 3 — Section I: Introduction
+
+We’ll use numbered IEEE-style citations for now. Once we confirm ICCI’s required template and bibliography style, we can adjust the formatting without changing the research content.
+
+I’ve started with original research papers and established publication pages rather than relying on blogs or general web articles. The following are useful sources for our introduction:
+
+- Whisper’s original research paper, published at ICML 2023.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://proceedings.mlr.press\&sz=32)
+
+  Proceedings of Machine Learning Research
+
+- SeamlessM4T, a multilingual speech and text translation system, published in 2023.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://arxiv.org\&sz=32)
+
+  arXiv
+
+- StreamSpeech, a simultaneous speech-to-speech translation paper published at ACL 2024.&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://aclanthology.org\&sz=32)
+
+  ACL Anthology
+
+
+
+## 1. Introduction — copy this into your document
+
+# I. INTRODUCTION
+
+Language barriers remain a significant challenge in online meetings, remote collaboration, and real-time communication. Although text-based machine translation can make written content accessible across languages, spoken conversations introduce additional challenges, including speech recognition errors, processing delay, and the generation of natural-sounding translated speech. Speech-to-speech translation systems address this problem by converting spoken input into a form that can be translated and subsequently delivered as speech in a target language.
+
+Existing research explores both cascaded and unified approaches to speech translation. In a cascaded architecture, automatic speech recognition (ASR), machine translation, and text-to-speech (TTS) synthesis operate as successive stages. This modular design allows individual components to be replaced and evaluated independently, but errors and processing delays can accumulate across stages. In contrast, multilingual systems such as SeamlessM4T support multiple speech and text translation tasks within a unified framework [1]. StreamSpeech further investigates simultaneous speech-to-speech translation, where translated speech is generated while source speech is being received [2]. These approaches demonstrate the continuing importance of multilingual coverage, translation quality, and latency in speech translation research.
+
+This paper presents an implementation and preliminary performance evaluation of a browser-based, cascaded multilingual speech-to-speech translation system designed for live communication. The system captures audio through a browser interface and transfers audio chunks to a Flask-based backend using Socket.IO communication. The backend processes the audio, transcribes English speech using Whisper.cpp, translates the recognized text through a hosted language model accessed via OpenRouter, and generates target-language speech using Microsoft Edge Text-to-Speech. The application also manages room participants and their requested target languages to support delivery of translated outputs to relevant participants.
+
+The evaluation focuses on the latency of two hosted translation models, *nex-agi/nex-n2.5-pro* and *openai/gpt-4o-mini*, using a common English input and four target languages: Telugu, Hindi, Tamil, and Malayalam. A separate experiment examines requests for multiple target languages, while an instrumented pipeline run provides an initial breakdown of server-side processing time. These experiments represent preliminary observations rather than a comprehensive benchmark. In particular, translation-request latency is distinguished from complete pipeline latency, and server-side processing time is not treated as equivalent to the user-perceived delay between microphone capture and translated-audio playback.
+
+The contributions of this work are threefold. First, it documents a modular implementation integrating browser audio capture, backend communication, speech recognition, hosted-model translation, and speech synthesis. Second, it reports preliminary latency comparisons across multiple target languages and a separate multi-target-language workload. Third, it identifies the measurement boundaries and experimental limitations that must be addressed in a more rigorous evaluation of latency, translation quality, and system scalability.
+
+## References used in Section I
+
+These are the corresponding bibliography entries for the two research papers cited in the draft.
+
+[1] Seamless Communication et al., “SeamlessM4T—Massively Multilingual & Multimodal Machine Translation,” arXiv preprint arXiv:2308.11596, 2023.
+
+- Paper: [arXiv:2308.11596](https://arxiv.org/abs/2308.11596)
+- Official research implementation: [Seamless Communication on GitHub](https://github.com/facebookresearch/seamless_communication)
+
+[2] S. Zhang, Q. Fang, S. Guo, Z. Ma, M. Zhang, and Y. Feng, “StreamSpeech: Simultaneous Speech-to-Speech Translation with Multi-task Learning,” in Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 2024, pp. 8964–8986.
+
+- Paper and official publication details: [ACL Anthology](https://aclanthology.org/2024.acl-long.485/)
+- DOI: [10.18653/v1/2024.acl-long.485](https://doi.org/10.18653/v1/2024.acl-long.485)
+

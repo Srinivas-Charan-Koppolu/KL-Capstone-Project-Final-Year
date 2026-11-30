@@ -1,0 +1,368 @@
+# **CHAPTER 3**
+
+# **REQUIREMENTS SPECIFICATION AND ACCEPTANCE CRITERIA**
+
+## **3.1 Users, Actors, Usage Scenarios and Operating Environment**
+
+The proposed system is designed for multi-participant communication environments in which users require real-time transcription and multilingual translation of spoken content. The system operates through a browser-based interface connected to a Python backend responsible for audio processing, transcription, translation, and speech synthesis.
+
+### **3.1.1 System Actors**
+
+The primary actors interacting with the system are:
+
+**Speaker / Participant:** A user who joins the communication room, provides a display name, selects a target language, and transmits microphone audio for processing.
+
+**Listener / Translation Recipient:** A participant who receives translated text and synthesized speech in one of the languages supported by the communication room.
+
+**Room Management Component:** An internal system component responsible for maintaining participant information, identifying unique target languages, and routing processed results to the appropriate room participants.
+
+**External Translation Service:** The OpenRouter API, which provides access to the language model used for multilingual contextual translation.
+
+**External Speech Synthesis Service:** Microsoft Edge TTS, which generates synthesized speech corresponding to translated text.
+
+**Speech Recognition Engine:** The locally executed Whisper.cpp model used to convert captured speech audio into textual transcripts.
+
+### **3.1.2 Usage Scenario**
+
+The system supports the following general usage scenario:
+
+1. A participant opens the browser-based communication interface.
+2. The participant registers using a display name and selects a preferred target language.
+3. The participant joins the communication room.
+4. The browser captures microphone audio and divides it into approximately two-second chunks.
+5. Each chunk is transmitted to the backend with associated room and timing information.
+6. The backend identifies the unique target languages and recipients associated with the room.
+7. The audio chunk is submitted to the bounded processing queue.
+8. A worker performs audio decoding and speech recognition.
+9. The recognized transcript is translated into the required target languages.
+10. Concurrent speech synthesis generates audio for the translated outputs.
+11. The backend routes translated text and synthesized audio to the relevant participants.
+12. The browser displays the transcript chronologically and plays the received synthesized audio.
+
+[Space Reserved for Use-Case Diagram — Insert the System Actors and Use Cases Here]
+
+Figure 3.1: Use-Case Diagram of the Multilingual Call Transcription System
+
+### **3.1.3 Operating Environment**
+
+The system operates within the following environment:
+
+- **Client Environment:** A web browser with microphone access and support for Web Audio APIs and Socket.IO communication.
+- **Backend Environment:** A Python-based Flask application with Flask-SocketIO.
+- **Audio Processing Environment:** FFmpeg and NumPy for in-memory audio decoding and conversion.
+- **Speech Recognition Environment:** Whisper.cpp through pywhispercpp, using the Whisper base model.
+- **Translation Environment:** OpenRouter API using GPT-4o-mini.
+- **Speech Synthesis Environment:** Microsoft Edge TTS through the `edge-tts` library.
+- **Execution Environment:** Python 3.10 or higher with the required software dependencies installed.
+
+The system requires network connectivity for browser-to-server communication and external translation and speech synthesis requests.
+
+## **3.2 Functional Requirements**
+
+The functional requirements define the expected behaviour of the system and establish a traceable relationship between system functions and project objectives O1–O5.
+
+**Table 3.1: Functional Requirements Specification**
+
+| Req. ID | Objective | Functional Requirement Description                                                                                                                                                 | Acceptance Criterion                                                                                        | Status     |
+| ------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------- |
+| REQ-F01 | O1        | Room and Participant Management: Maintain participant records and room membership using Socket.IO session identifiers.                                                             | Participant records are maintained and room information is broadcast correctly.                             | Completed  |
+| REQ-F02 | O1        | Target Language Discovery: Identify and deduplicate the target languages required by active participants in a room.                                                                | The system derives the unique target-language set for the active room.                                      | Completed  |
+| REQ-F03 | O1        | Context and Chronological Metadata: Associate audio chunks with identifiers, timestamps and sequence information to maintain chronological transcript presentation.                | Transcript cards remain in chronological order despite out-of-order processing completion.                  | Completed  |
+| REQ-F04 | O2        | Isolated In-Memory Acoustic Processing and Whisper ASR: Decode audio using FFmpeg pipes and transcribe individual speaker audio streams using WhisperPool without mixing speakers. | Audio is processed without temporary WAV files and independent speaker transcripts are preserved.           | Completed  |
+| REQ-F05 | O3        | Context-Preserving Multilingual Translation: Translate transcripts into all required target languages in a single structured API request while preserving meaning, names and tone. | A valid JSON object contains non-empty translation strings for the required languages.                      | Completed  |
+| REQ-F06 | O3        | Concurrent Speech Synthesis and Fault Isolation: Generate synthesized MP3 audio for required target languages concurrently.                                                        | Concurrent synthesis is performed and individual language failures do not prevent other successful results. | Completed  |
+| REQ-F07 | O4        | Bounded Queue and Stale-Chunk Expiration: Enqueue jobs in a bounded worker pool and expire jobs waiting beyond the configured queue-wait threshold.                                | Queue overflow raises QueueFullError and stale jobs generate an expiration event.                           | Completed  |
+| REQ-F08 | O4        | Cross-Chunk Acoustic Overlap Reconciliation: Reconcile split words and overlapping speech windows across adjacent audio chunks.                                                    | Boundary tokens are reconciled without repeated words in the resulting synthesized speech.                  | Next stage |
+
+### **3.2.1 Room and Participant Management**
+
+The system shall maintain participant information associated with communication rooms. Participant registration shall identify the user's Socket.IO session and associated room information.
+
+The RoomManager component shall maintain participant records and provide mechanisms for retrieving the required target languages and recipient socket identifiers. This enables the backend to determine which languages must be processed for incoming audio chunks and which participants should receive the generated results.
+
+### **3.2.2 Target Language Discovery**
+
+The system shall identify the unique target languages required by active participants in a communication room. Duplicate language selections shall be consolidated so that the translation and speech synthesis pipeline does not unnecessarily process identical target languages multiple times for the same room-level processing operation.
+
+### **3.2.3 Context and Chronological Metadata**
+
+The system shall associate audio chunks with metadata including room identifiers, participant identifiers, chunk identifiers, sequence numbers, and capture timestamps.
+
+The browser client shall use these attributes to maintain the chronological order of displayed transcript cards even when concurrent processing causes chunks to complete out of order.
+
+### **3.2.4 Isolated Audio Processing and Speech Recognition**
+
+The system shall process audio chunks independently for each participant. Audio decoding shall be performed using in-memory FFmpeg processing, and speech recognition shall be executed using a thread-safe WhisperPool.
+
+The implementation shall avoid mixing the audio streams of different participants before speech recognition. The system shall also filter unwanted transcription markers where applicable.
+
+### **3.2.5 Multilingual Translation**
+
+The system shall translate recognized transcripts into the required target languages using a structured multilingual translation request.
+
+The translation component shall preserve the original semantic meaning, names, numbers, intent, and conversational tone as far as possible. The output shall be structured in a JSON format containing translation results for the requested languages.
+
+### **3.2.6 Concurrent Speech Synthesis**
+
+The system shall generate speech audio for translated text in the required target languages using concurrent execution.
+
+Individual synthesis tasks shall be isolated so that a failure associated with one target language does not unnecessarily interrupt successful synthesis for the remaining languages.
+
+### **3.2.7 Bounded Queue and Stale-Chunk Management**
+
+The system shall use a bounded processing queue to control the number of pending audio-processing jobs. Jobs shall be submitted without blocking indefinitely when queue capacity is exhausted.
+
+Audio jobs waiting beyond the configured six-second queue-wait threshold shall be expired to prevent outdated speech content from unnecessarily occupying processing resources.
+
+### **3.2.8 Cross-Chunk Acoustic Overlap Reconciliation**
+
+The system shall incorporate a future acoustic overlap-reconciliation mechanism intended to reconcile split or repeated words across consecutive audio chunks.
+
+The mechanism shall consider adjacent audio windows and their associated transcription outputs to improve continuity across chunk boundaries. This requirement is currently identified as a next-stage enhancement and is not yet implemented or validated.
+
+## **3.3 Quality-Attribute Requirements**
+
+The quality-attribute requirements define measurable expectations relating to system performance, concurrency, chronological fidelity, reliability, and observability.
+
+**Table 3.2: Non-Functional Quality-Attribute Requirements**
+
+| Req. ID | Quality Attribute             | Target Metric and Threshold                                                                                                | Verification Status                                                                                              |
+| ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| REQ-Q01 | Performance (Latency)         | Target backend processing time below 2,000 ms per chunk, evaluated against the established baseline.                       | Baseline measured at 3,434 ms single-user and 7,174 ms under the four-user concurrent test. Target not achieved. |
+| REQ-Q02 | Concurrency and Throughput    | Support at least four concurrent worker threads with a bounded queue capacity of 32 jobs without deadlock.                 | Verified through a four-user, eight-request concurrent load test.                                                |
+| REQ-Q03 | Context and Order Fidelity    | Maintain chronological transcript presentation without inversion of transcript cards under out-of-order worker completion. | Verified through timestamp and chunk-number-based sorting.                                                       |
+| REQ-Q04 | Reliability and Observability | Isolate partial TTS failures and maintain stage-level timing and status information.                                       | Verified through LanguageResult status handling and tracer.py logging.                                           |
+
+### **3.3.1 Performance and Latency**
+
+The system shall aim to achieve backend processing latency below 2,000 milliseconds per audio chunk.
+
+Latency shall be evaluated across the processing pipeline, including audio conversion, speech recognition, translation, speech synthesis, and other relevant processing overhead.
+
+The target is an intended performance threshold and has not been achieved in the current implementation. The measured performance results are documented in Chapter 7.
+
+### **3.3.2 Concurrency and Throughput**
+
+The system shall support a minimum of four concurrent worker threads with a bounded queue capacity of 32 jobs.
+
+The architecture shall manage concurrent audio-processing requests without deadlock and shall provide mechanisms for queue overflow and stale-job handling.
+
+### **3.3.3 Context and Chronological Fidelity**
+
+The system shall preserve the chronological presentation of transcript results even when processing jobs complete in a different order from their capture sequence.
+
+The browser client shall use capture timestamps and chunk sequence information to maintain transcript ordering.
+
+### **3.3.4 Reliability and Observability**
+
+The system shall isolate failures associated with individual target-language speech synthesis tasks wherever possible.
+
+Processing stages shall produce structured timing and status information to support performance analysis, error diagnosis, and operational monitoring.
+
+## **3.4 Data Requirements**
+
+### **3.4.1 Data Types and Metadata**
+
+The system processes the following categories of data:
+
+- **Audio Data:** Base64-encoded audio chunks captured from participant microphones.
+- **Room Metadata:** Room identifiers and room-level participant information.
+- **Participant Metadata:** Participant names, Socket.IO session identifiers, and associated target-language preferences.
+- **Chunk Metadata:** Chunk identifiers, sequence numbers, capture timestamps, and elapsed duration.
+- **Transcript Data:** Text generated by the speech recognition engine.
+- **Translation Data:** Structured multilingual text generated by the translation service.
+- **Speech Synthesis Data:** Generated MP3 audio corresponding to translated text.
+- **Processing Telemetry:** Stage timing measurements, processing statuses, error information, and queue-related metrics.
+
+### **3.4.2 Data Schema and Provenance**
+
+Each audio-processing job shall be associated with metadata identifying its room, participant, capture sequence, and timestamp.
+
+The input audio chunk shall be associated with its capture metadata before processing. Translation and synthesis outputs shall retain the relevant chunk and room information so that the results can be routed and displayed correctly.
+
+The system shall maintain a traceable relationship between the captured audio chunk, its recognized transcript, translation outputs, and synthesized audio.
+
+### **3.4.3 Data Privacy and Ephemerality**
+
+REQ-D01 – Data Privacy and Ephemerality:
+
+Audio buffers shall remain transient in memory during processing and shall not be saved to disk or databases after delivery within the implemented processing pipeline.
+
+Audio decoding shall use in-memory FFmpeg pipes rather than temporary WAV files. Generated audio and processing data shall be handled within the application's runtime processing workflow.
+
+### **3.4.4 Data Quality**
+
+The system shall validate audio-processing inputs sufficiently to identify malformed payloads, invalid audio data, and silent or unusable audio chunks.
+
+The processing pipeline shall handle errors using appropriate typed exceptions and error reporting mechanisms so that invalid inputs do not unnecessarily interrupt unrelated processing jobs.
+
+## **3.5 External Interfaces and Compatibility Requirements**
+
+### **3.5.1 Browser Audio Interface**
+
+The browser shall use the Web Audio API and microphone access mechanisms to capture audio.
+
+Audio shall be processed into approximately two-second mono PCM16 WAV chunks and transmitted through Socket.IO using Base64 encoding.
+
+### **3.5.2 Socket.IO Interface**
+
+The system shall use Socket.IO for browser-to-server communication and result delivery.
+
+The input interface shall support audio chunk payloads containing room information, chunk sequence information, timestamps, elapsed duration, and encoded audio data.
+
+The output interface shall support translated text, synthesized audio, and processing metadata.
+
+### **3.5.3 Audio Processing Interface**
+
+The backend shall use FFmpeg to convert incoming audio into a normalized audio representation suitable for Whisper inference.
+
+Audio processing shall be performed through in-memory pipes without unnecessary temporary file creation.
+
+### **3.5.4 Translation API Interface**
+
+The system shall communicate with the OpenRouter API using structured JSON-mode translation requests.
+
+The interface shall use configured connection and read timeouts of 3.0 seconds and 15.0 seconds respectively.
+
+### **3.5.5 Speech Synthesis Interface**
+
+The system shall use Microsoft Edge TTS through the `edge-tts` library to generate translated audio.
+
+Speech synthesis shall use a configured timeout of 10.0 seconds and concurrent execution for the required target languages.
+
+### **3.5.6 Interface Timeout and Payload Contract**
+
+REQ-I01 – Interface and Timeout Contract:
+
+The Socket.IO payload buffer shall be bounded at 2 MiB. External translation and speech synthesis requests shall use explicit timeout configurations to prevent indefinite resource occupancy.
+
+**Table 3.3: Interface Constraints and Timeout Configuration**
+
+| Interface                  | Configuration        | Requirement                                |
+| -------------------------- | -------------------- | ------------------------------------------ |
+| Socket.IO Payload          | 2 MiB maximum buffer | Bound incoming payload size                |
+| OpenRouter Connect Timeout | 3.0 seconds          | Limit connection establishment time        |
+| OpenRouter Read Timeout    | 15.0 seconds         | Limit translation response waiting time    |
+| Edge TTS Timeout           | 10.0 seconds         | Limit synthesis task waiting time          |
+| Queue Wait                 | 6.0 seconds          | Expire stale jobs waiting beyond threshold |
+
+## **3.6 Security Requirements**
+
+### **3.6.1 Secret Management**
+
+REQ-S01 – Secrets and Trust Boundary:
+
+The OpenRouter API key shall be loaded exclusively through environment variables and configuration files such as `.env`. The API key shall not be embedded in frontend code, exposed through client-side interfaces, or included in trace logs.
+
+### **3.6.2 Input Validation**
+
+The system shall validate incoming audio payloads and handle malformed Base64 data, silent chunks, and invalid audio inputs through controlled error handling mechanisms.
+
+Input processing shall be designed to prevent malformed payloads from causing uncontrolled worker failures.
+
+### **3.6.3 Fault Isolation**
+
+Individual processing failures shall be isolated where possible. Errors in speech synthesis for a single language shall not unnecessarily interrupt synthesis for other target languages.
+
+Worker execution shall use exception handling and job outcome mechanisms to maintain the processing system's operational stability.
+
+### **3.6.4 Timeout and Backpressure Controls**
+
+The system shall implement bounded queue capacity, stale-job expiration, and explicit external-service timeouts.
+
+These mechanisms shall prevent excessive waiting, limit resource occupancy, and support the controlled handling of processing overload.
+
+### **3.6.5 Logging and Observability**
+
+The system shall maintain structured timestamped processing information to support operational monitoring and debugging.
+
+Trace logs shall avoid exposing API secrets and shall capture relevant processing timings, statuses, and errors.
+
+## **3.7 AI and Model Requirements**
+
+The system incorporates AI-based components for automatic speech recognition and multilingual translation.
+
+### **3.7.1 Speech Recognition Model**
+
+The system shall use Whisper.cpp through pywhispercpp with the Whisper base model for local speech recognition.
+
+The model shall process audio decoded into the appropriate audio representation using the in-memory preprocessing pipeline.
+
+### **3.7.2 Translation Model**
+
+The translation component shall use OpenRouter-hosted GPT-4o-mini for contextual multilingual translation.
+
+The model shall produce structured JSON output containing translations for the required target languages.
+
+The translation process shall be configured to preserve the original meaning, names, numbers, intent, and conversational tone.
+
+### **3.7.3 Model Selection and Evaluation**
+
+The translation model shall be selected based on comparative evaluation of latency and API cost against the previously evaluated baseline model, Nex-N2.5-Pro.
+
+The benchmark results and model-selection rationale are documented in Chapter 7.
+
+### **3.7.4 Speech Synthesis Model and Service**
+
+The system shall use Microsoft Edge TTS to generate speech audio from translated text.
+
+Synthesis shall be performed concurrently for the required target languages, with partial failure isolation.
+
+### **3.7.5 AI Processing Limitations**
+
+The system's speech recognition and translation outputs are dependent on the accuracy and operational behaviour of the selected models and external services.
+
+The current system does not implement a formal user-feedback-based model correction mechanism, human review workflow, or a validated acoustic overlap-reconciliation module.
+
+## **3.8 Deployment and Operational Requirements**
+
+### **3.8.1 Runtime Environment**
+
+The system shall operate in a Python 3.10+ environment with the required dependencies installed.
+
+The runtime environment shall provide FFmpeg and the required speech recognition, translation, communication, and synthesis libraries.
+
+### **3.8.2 Configuration Management**
+
+The system shall use environment variables to configure runtime parameters, including model settings, API credentials, and timeout values.
+
+Sensitive configuration values shall remain outside the frontend application.
+
+### **3.8.3 Observability**
+
+The system shall maintain structured processing traces through the tracing module.
+
+Telemetry shall support measurement of queue waiting time, audio conversion time, ASR waiting time, transcription time, translation time, speech synthesis time, and related processing outcomes.
+
+### **3.8.4 Operational Boundaries**
+
+The current implementation is intended as an engineering prototype and experimental system.
+
+Production deployment, large-scale operational monitoring, formal backup and recovery validation, and broad scalability verification are outside the scope of the currently demonstrated implementation.
+
+## **3.9 Acceptance Matrix and Requirement Traceability**
+
+The acceptance matrix consolidates the principal requirements and the corresponding verification evidence.
+
+**Table 3.4: Requirement Acceptance and Verification Matrix**
+
+| Req. ID | Requirement                                | Verification Method                         | Acceptance Evidence                                | Status              |
+| ------- | ------------------------------------------ | ------------------------------------------- | -------------------------------------------------- | ------------------- |
+| REQ-F01 | Room and Participant Management            | Functional testing                          | Room registration and participant records          | Pass                |
+| REQ-F02 | Target Language Discovery                  | Functional testing                          | Deduplicated target-language set                   | Pass                |
+| REQ-F03 | Context and Chronological Metadata         | Integration testing                         | Chronological transcript sorting                   | Pass                |
+| REQ-F04 | In-Memory Audio Processing and Whisper ASR | Component and integration testing           | Audio decoding and transcription results           | Pass                |
+| REQ-F05 | Multilingual Translation                   | API integration testing                     | Structured multilingual JSON output                | Pass                |
+| REQ-F06 | Concurrent Speech Synthesis                | Integration testing                         | Concurrent synthesis and partial failure isolation | Pass                |
+| REQ-F07 | Bounded Queue and Stale-Chunk Expiration   | Load and boundary testing                   | Queue overflow handling and job expiry             | Pass                |
+| REQ-F08 | Acoustic Overlap Reconciliation            | Future verification                         | Reconciled adjacent chunk transcripts              | Pending             |
+| REQ-Q01 | Performance                                | Performance testing                         | Latency measurement against 2,000 ms target        | Target not achieved |
+| REQ-Q02 | Concurrency                                | Load testing                                | Four-user, eight-request test                      | Verified            |
+| REQ-Q03 | Chronological Fidelity                     | Integration testing                         | Out-of-order completion and transcript sorting     | Verified            |
+| REQ-Q04 | Reliability and Observability              | Failure handling and trace testing          | Status isolation and stage logs                    | Verified            |
+| REQ-D01 | Data Privacy and Ephemerality              | Code inspection and processing verification | In-memory audio processing                         | Implemented         |
+| REQ-I01 | Interface and Timeout Contract             | Configuration and boundary verification     | Payload and timeout configuration                  | Implemented         |
+| REQ-S01 | Secret Management                          | Configuration and code inspection           | Environment-based API key management               | Implemented         |
+
+The requirements specification establishes the functional, quality, data, interface, security, model, and operational contracts for the system. These requirements form the basis for the architectural decisions presented in Chapter 4 and the verification and validation activities documented in Chapter 6.
+

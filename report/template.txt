@@ -1,0 +1,139 @@
+PRELIMINARY PAGES
+
+Outer Cover Page
+Inner Title Page
+Student Declaration and Originality Statement
+Project Completion Certificate
+Approval / Evaluation Sheet (if prescribed)
+Acknowledgements
+Abstract
+Keywords
+Project at a Glance
+Team Contributions and Responsible Use of AI-Assisted Tools
+Table of Contents
+List of Figures
+List of Tables
+List of Abbreviations / Acronyms
+List of Symbols / Notations (if applicable)
+
+
+CHAPTER 1 – PROJECT CONTEXT, PROBLEM DEFINITION AND OBJECTIVES
+1.1 Project Identity
+1.2 Verified Problem Source
+1.3 Stakeholders / Beneficiaries, Operating Context and Baseline Pain Point
+1.4 Approved Problem Statement, Project Mandate and Final Project Goal
+1.5 Scope: In Scope, Out of Scope, Assumptions, Constraints and Dependencies
+1.6 O1–O5 Objectives with Measurable Success Criteria, Owners, Semester and Final Deliverables
+1.7 Intended Technical Outcome versus Intended Real-World Impact
+1.8 Primary SDG Target, Beneficiary and Justified Measurable Linkage
+1.9 Resource, Feasibility, Safety/Ethics and Access Boundary
+1.10 Report Organisation
+
+
+CHAPTER 2 – LITERATURE REVIEW, EXISTING SOLUTIONS AND IDENTIFIED GAP
+2.1 Review Protocol: Sources, Dates, Inclusion/Exclusion and Quality Criteria
+2.2 Scientific and Technical Literature
+2.3 Industry Systems, Standards, Patents, Repositories, Datasets, Products or Reference Designs
+2.4 Comparison Against Common Technical and Evidence Criteria
+2.5 Limitations, Contradictions, Safety/Ethics Constraints and Unresolved Needs
+2.6 Evidence-Backed Gap Statement
+2.7 Positioning: Defensible Baseline Retained, Contribution Added and Expected Value
+2.8 Consequences for Requirements, Design/Protocol and Validation
+
+
+CHAPTER 3 – REQUIREMENTS SPECIFICATION AND ACCEPTANCE CRITERIA
+3.1 Users, Actors, Usage Scenarios and Operating Environment
+3.2 Functional Requirements with Stable REQ-F Identifiers and O1–O5 Links
+3.3 Quality-Attribute Requirements
+3.4 Data Requirements
+3.5 External API/Event/File/Device Interfaces and Version/Compatibility Obligations
+3.6 Security Requirements
+3.7 AI/Model Requirements (only when applicable)
+3.8 Deployment and Operational Requirements
+3.9 Acceptance Matrix and Approved Waivers
+
+
+CHAPTER 4 – SYSTEM ARCHITECTURE, DATA DESIGN AND ENGINEERING DECISIONS
+4.1 Alternative Architectures and Decision Criteria
+4.2 Context View: Users, External Systems, Data Sources and Trust Boundaries
+4.3 Container/Component/Service View with Responsibilities and O1–O5 Ownership
+4.4 Interface Design: APIs, Events, Messages, File Formats, Errors, Timeouts and Versioning
+4.5 Data Architecture: Conceptual/Logical Schema, Lifecycle, Consistency, Lineage, Retention and Migration
+4.6 AI/Model Architecture (when applicable)
+4.7 Security Architecture
+4.8 Deployment Topology, Capacity Assumptions, Scaling, Resilience, Observability and Recovery
+4.9 ADR Set and As-Specified versus As-Built Changes from PDR/CDR
+
+
+CHAPTER 5 – SYSTEM IMPLEMENTATION, INTEGRATION AND DEPLOYMENT
+5.1 Repository Structure, Branching/Review Practice and O1–O5 Module Map
+5.2 Frontend/Client Implementation and Interaction States (where applicable)
+5.3 Backend/Services, Domain Logic, Persistence and Integration Implementation
+5.4 Data Pipelines, Migrations and Data-Quality Controls (where applicable)
+5.5 AI/Model Implementation and Experiment Control (only when applicable)
+5.6 Security Controls Implemented and Secrets/Configuration Management
+5.7 Automated Build, Dependency Lock, Licence Inventory/SBOM and CI/CD
+5.8 Environment Configuration, Deployment, Database/Model Migration and Rollback
+5.9 Integrated Release, Installation/Operation Instructions and Known Limitations
+
+
+CHAPTER 6 – VERIFICATION, VALIDATION, SECURITY AND OPERATIONAL RELIABILITY
+6.1 Test Strategy, Environments, Fixtures, Oracles and Traceability
+6.2 Unit and Component Tests for Critical Logic
+6.3 API/Contract, Integration and End-to-End Tests
+6.4 Data-Quality and Model/Evaluation Tests (where applicable)
+6.5 Performance, Load, Latency, Scalability and Resource Tests
+6.6 Security, Privacy, Abuse, Prompt-Injection or Smart-Contract Tests (as applicable)
+6.7 Reliability, Recovery, Retry, Timeout, Backup/Restore and Rollback Tests
+6.8 Accessibility/Usability and User-Acceptance Tests (where applicable)
+6.9 Defect/Issue Closure, Failed Tests, Accepted Waivers and Residual Operational Risks
+
+
+CHAPTER 7 – RESULTS, PERFORMANCE EVALUATION AND DISCUSSION
+7.1 Integrated Release and Evaluation Context
+7.2 Functional Acceptance Results by O1–O5
+7.3 Quality-Attribute Results: Performance, Reliability, Security, Usability and Maintainability
+7.4 Data/Model/AI Results Against Classical or Current-Practice Baselines (where applicable)
+7.5 User/Stakeholder Evaluation and Task-Level Evidence
+7.6 Ablation, Sensitivity, Failure-Case and Error Analysis (where technically meaningful)
+7.7 Cost, Capacity and Operational-Limit Analysis
+7.8 Discussion: Why Results Occurred, What Failed and What Remains Unproven
+
+
+CHAPTER 8 – OUTCOMES, IMPACT, SUSTAINABILITY AND FEASIBILITY
+8.1 Planned versus Achieved Technical Outcome for O1–O5
+8.2 Stakeholder/Beneficiary Outcome Demonstrated Within the Approved Pilot or Validation Boundary
+8.3 Intended Impact versus Impact Actually Demonstrated
+8.4 Primary SDG Target Contribution, Baseline, Measurement and Limitation
+8.5 Safety, Ethical, Privacy, Accessibility and Inclusion Consequences (as applicable)
+8.6 Cost/Benefit, Techno-Economic Feasibility, Resource and Scale Implications
+8.7 Sustainability/Life-Cycle Implications and Rebound or Disposal Risks
+8.8 Pathway, Resources and Validation Needed for Full Deployment/Translation
+
+
+CHAPTER 9 – PROJECT EXECUTION, REVIEW-GATE CLOSURE AND TEAM CONTRIBUTIONS
+9.1 Semester VII and VIII Milestone Synthesis
+9.2 G0, R1, PDR, CDR and Final Defence Decision/Closure Summary
+9.3 Material Risks, Issues, Deviations and Change Decisions
+9.4 Evidence/Release/Configuration Management and Reproducibility Status
+9.5 Team Organisation and Individual Contribution by Objective/Work Package
+9.6 Professional, Ethical, Safety, Legal, Licence and AI/Tool-Use Responsibilities
+9.7 Dissemination, IP or External Engagement (only when evidenced)
+
+
+CHAPTER 10 – CONCLUSIONS, CONTRIBUTIONS, LIMITATIONS AND FUTURE WORK
+10.1 Mandate-Level Conclusion
+10.2 O1–O5 Conclusion and Final Status
+10.3 Original Engineering/Scientific Contribution
+10.4 Limitations, Residual Risks and Unproven Claims
+10.5 Recommendations for Deployment, Redesign, Scale-Up, Validation or Research
+10.6 Prioritised and Feasible Next Work
+
+
+REFERENCES
+
+APPENDICES
+Appendix A
+Appendix B
+Appendix C
+...

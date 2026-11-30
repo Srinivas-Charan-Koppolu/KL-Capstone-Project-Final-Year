@@ -1,0 +1,210 @@
+# **CHAPTER 2**
+
+# **LITERATURE REVIEW, EXISTING SOLUTIONS AND IDENTIFIED GAP**
+
+## **2.1 Review Protocol and Scope**
+
+The literature review was conducted to understand the technical foundations and engineering challenges associated with real-time speech transcription, multilingual speech translation, context preservation, concurrent processing, and overlap handling in chunk-based audio systems.
+
+The review focused on scientific publications, technical documentation, architectural approaches, and existing communication platforms relevant to the project's design and implementation. The primary research areas included streaming speech recognition, cascaded speech-to-speech translation, multilingual machine translation, chunk-based audio processing, conversational context preservation, and overlap reconciliation.
+
+Relevant academic sources were reviewed from IEEE Xplore, ACL Anthology, and Interspeech publications covering the period from 2020 to 2026, alongside official technical documentation for relevant open-source tools and systems.
+
+The review was organized around the following technical areas:
+
+- Streaming and chunk-based speech recognition.
+- Multilingual speech-to-speech translation.
+- Context-preserving machine translation.
+- Audio processing and chunk boundary handling.
+- Concurrent processing and system-level orchestration.
+- Existing commercial conferencing systems.
+- Applicable software engineering and security standards.
+
+The objective of the review was to identify existing engineering approaches, evaluate their limitations in the context of real-time multilingual communication, and establish the technical gap motivating the proposed system.
+
+## **2.2 Scientific and Technical Literature**
+
+### **2.2.1 Cascaded Speech Recognition and Translation Architectures**
+
+Cascaded speech-processing systems typically divide speech translation into multiple processing stages, including audio preprocessing, automatic speech recognition (ASR), machine translation (MT), and text-to-speech synthesis (TTS). This modular architecture allows each component to be independently developed, evaluated, and integrated into a larger system.
+
+In a typical cascaded architecture, incoming audio is processed by an ASR model to generate textual output. The generated transcript is then passed to a machine translation component that converts the text into the required target language. Finally, a speech synthesis component generates audio corresponding to the translated text.
+
+Such architectures provide flexibility in selecting models and services for individual processing stages. They also enable intermediate text outputs to be inspected, evaluated, and reused. However, the sequential execution of these stages may introduce cumulative latency, particularly when multiple participants or target languages are involved.
+
+Chunk-based processing is commonly used to support streaming communication. Audio is divided into smaller segments that are processed independently or incrementally. While this approach enables progressive output generation, it introduces challenges related to context continuity, chunk ordering, and boundary-level transcription errors.
+
+### **2.2.2 Automatic Speech Recognition and Whisper**
+
+Automatic Speech Recognition converts spoken audio into textual representation. Modern speech recognition models use machine learning and deep learning techniques to process acoustic signals and generate linguistic output.
+
+Whisper, developed by OpenAI, is a multilingual speech recognition model that has demonstrated strong performance across a variety of speech-recognition tasks and audio conditions. Its pretrained architecture supports speech recognition and multilingual speech-processing applications without requiring task-specific model training for every deployment scenario.
+
+The project uses Whisper through the Whisper.cpp ecosystem and the pywhispercpp Python interface. Whisper.cpp enables inference using a C++ implementation suitable for local execution, including CPU-based environments.
+
+The use of a pretrained Whisper model provides a practical foundation for transcription without requiring the project to train a speech recognition model from scratch. However, CPU-based inference may introduce processing delays when multiple audio chunks are submitted concurrently.
+
+In a multi-participant environment, managing model execution safely is also important. Concurrent requests must avoid interference with shared model state while maintaining reasonable processing throughput. The proposed implementation addresses this through a thread-safe WhisperPool that manages access to pre-initialized model instances.
+
+### **2.2.3 Chunk-Based Audio Processing and Context Preservation**
+
+Real-time speech-processing systems commonly divide audio streams into smaller segments to enable incremental transcription and translation. This approach reduces the need to wait for an entire conversation or recording to complete before processing begins.
+
+However, processing audio in fixed-duration chunks introduces challenges related to contextual continuity. A sentence may span multiple chunks, and a word may be divided between two adjacent segments. Independent processing of chunks may therefore result in incomplete, repeated, or inconsistent textual output.
+
+Context preservation is particularly important during multilingual translation. Names, numbers, conversational tone, sentence structure, and contextual meaning may not be accurately retained when individual transcript chunks are translated without sufficient contextual information.
+
+The project addresses these concerns by attaching metadata to each audio chunk, including room identifiers, participant identifiers, chunk identifiers, sequence information, and capture timestamps. These metadata attributes enable the system to retain information about the source and temporal position of audio segments throughout the processing pipeline.
+
+The translation component is also configured to preserve the original meaning, names, numbers, and conversational tone while generating translations for multiple target languages.
+
+### **2.2.4 Multilingual Machine Translation and Contextual Translation**
+
+Machine Translation systems convert textual content from one language into another. Modern neural and instruction-tuned language models provide flexible translation capabilities across multiple languages and conversational contexts.
+
+In real-time communication systems, translation is not limited to literal word substitution. The translated output must preserve meaning, contextual relationships, names, numerical information, and the conversational intent of the original speech.
+
+A system supporting multiple listeners may require translations into several target languages for a single audio chunk. Executing independent translation requests for every language may increase network overhead, processing time, and API costs.
+
+Instruction-tuned language models can be configured to generate translations into multiple target languages within a structured response. This approach allows a single request to produce translations for the required language set while maintaining consistency across outputs.
+
+The project uses a single JSON-mode translation request through OpenRouter, with GPT-4o-mini selected after comparative benchmarking against Nex-N2.5-Pro. The translation prompt is designed to preserve the semantic meaning and conversational characteristics of the source transcript while producing structured multilingual output.
+
+### **2.2.5 Text-to-Speech Synthesis**
+
+Text-to-Speech synthesis converts textual content into audio output. In multilingual communication systems, TTS enables translated text to be delivered as spoken content, improving accessibility for listeners who prefer audio communication.
+
+The synthesis stage follows the multilingual translation stage and generates speech in the target languages identified for the active communication room.
+
+Sequential speech synthesis may introduce additional delays when several languages must be generated for the same transcript. Concurrent synthesis can reduce the cumulative waiting time by executing independent language synthesis tasks in parallel.
+
+The project uses Microsoft Edge TTS through the `edge-tts` library. The implementation uses asynchronous execution to synthesize speech across multiple target languages concurrently. Individual synthesis failures are isolated so that an error in one target language does not necessarily prevent successful audio generation for the remaining languages.
+
+This approach supports the delivery of multilingual synthesized audio while reducing the impact of sequential processing bottlenecks.
+
+### **2.2.6 Audio Chunk Boundary and Overlap Handling**
+
+Chunk-based speech processing introduces boundary-related challenges when the audio stream is divided into consecutive processing windows. Speech may continue across the end of one chunk and the beginning of the next. If these boundaries are not handled appropriately, transcription results may contain repeated words, incomplete phrases, or missing linguistic information.
+
+Overlap handling can involve processing adjacent audio windows with overlapping content and reconciling their resulting transcription sequences. Such mechanisms may help preserve words or phrases that occur near the boundaries between processing segments.
+
+Boundary reconciliation requires consideration of the acoustic content, the transcription output, and the temporal relationship between adjacent chunks. It must also avoid introducing duplicated speech or incorrectly merging unrelated content.
+
+The project identifies cross-chunk acoustic overlap reconciliation as an important next-stage enhancement. The current implementation preserves chunk metadata and chronological ordering, establishing a foundation for the planned reconciliation mechanism. However, acoustic reconciliation across consecutive chunks is not yet fully implemented or experimentally validated.
+
+## **2.3 Industry Systems and Applicable Engineering Standards**
+
+### **2.3.1 Commercial Conferencing Systems**
+
+Commercial conferencing platforms such as Zoom, Microsoft Teams, and Google Meet provide integrated communication features that may include live transcription, multilingual captions, and translation capabilities.
+
+These platforms operate using proprietary communication infrastructure and cloud-based processing mechanisms. Their internal audio-processing pipelines, model configurations, chunk scheduling strategies, concurrency mechanisms, and overlap-handling implementations are generally not fully exposed to users.
+
+Although these platforms provide practical examples of integrated multilingual communication capabilities, their closed architectures limit the ability to independently inspect, modify, or experimentally evaluate their internal engineering mechanisms.
+
+The proposed project therefore focuses on developing a modular and inspectable system that provides transcription, translation, and speech synthesis through independently identifiable processing components.
+
+### **2.3.2 Applicable Engineering Standards**
+
+The project considers the following engineering standards and guidelines during system design and evaluation.
+
+**ISO/IEC/IEEE 29148:2018 – Requirements Engineering**
+
+This standard provides guidance on requirements engineering processes, requirements specification, analysis, validation, and traceability. It is relevant to the project's functional requirements, measurable acceptance criteria, objective mapping, and verification activities.
+
+**ISO/IEC/IEEE 42010:2011 – Architecture Description**
+
+This standard provides principles and guidance for describing system architecture. It supports the project's architectural documentation, identification of system components, interfaces, architectural decisions, and relationships between processing stages.
+
+**ISO/IEC 25010:2011 – System and Software Quality Models**
+
+This standard provides a framework for evaluating software quality characteristics. It is relevant to the project's consideration of performance, reliability, maintainability, functional suitability, and other quality attributes.
+
+**OWASP API Security Guidelines**
+
+OWASP API security guidance is relevant to the handling of external API requests, application inputs, secrets, timeouts, and communication interfaces. The project considers API key management, input validation, bounded payload handling, and operational fault isolation.
+
+These standards and guidelines provide a reference framework for the system's requirements, architectural documentation, quality evaluation, and security considerations.
+
+## **2.4 Comparative Analysis of Existing Approaches**
+
+The existing approaches reviewed in the project differ in their architectural structure, context preservation mechanisms, concurrency handling, and limitations.
+
+**Table 2.1: Comparison of Existing Speech-Processing Architectures**
+
+| Approach / System                                                   | Architecture Type                                                             | Context and Ordering Preservation                                                                     | Overlap and Concurrency Handling                                                                                          | Key Limitations                                                                                                                                |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Commercial Conferencing Platforms (Zoom, Teams and similar systems) | Proprietary WebRTC-based integrated cloud AI systems.                         | Integrated transcription and caption alignment are provided through managed platform services.        | Proprietary server-side processing, scheduling and audio-handling mechanisms.                                             | Internal architecture and processing mechanisms cannot be independently inspected or modified.                                                 |
+| Direct End-to-End Speech-to-Speech Translation (e.g., SeamlessM4T)  | Unified speech-to-speech neural model.                                        | Direct speech translation without requiring an intermediate transcript in the primary output pathway. | Processing may involve repeated model execution for multiple target languages depending on the architecture and workflow. | Computational resource requirements may be significant; intermediate text transcription may not be directly available in the selected pathway. |
+| Initial Cascaded Prototype (Baseline v1)                            | Whisper ASR, OpenRouter translation and Edge TTS with serialized execution.   | Chunk metadata was introduced, but results could be appended out of chronological order.              | A global model lock serialized processing across participants.                                                            | High processing delay and sequential execution bottlenecks.                                                                                    |
+| Proposed Concurrent System (Current Implementation)                 | Bounded JobManager, WhisperPool, contextual translation and asynchronous TTS. | Metadata-based chronological sorting and contextual translation.                                      | Independent audio processing, bounded scheduling and concurrent TTS.                                                      | CPU-based ASR latency remains significant; acoustic overlap reconciliation and broader scalability validation remain future work.              |
+
+The comparison highlights the trade-offs between integrated proprietary systems, direct end-to-end speech translation models, and modular cascaded processing architectures.
+
+Commercial platforms provide integrated functionality but limit internal architectural inspection. Direct speech-to-speech models offer a unified processing approach but may introduce computational and intermediate-transcript limitations depending on the implementation. Cascaded architectures provide modularity and transparency, but require deliberate engineering to manage concurrency, context, and latency.
+
+The proposed system retains the modular cascaded architecture while introducing concurrent scheduling, context-preserving translation, chronological ordering, and concurrent speech synthesis.
+
+## **2.5 Limitations, Contradictions and Unresolved Engineering Needs**
+
+The literature and existing-system analysis indicate several engineering challenges relevant to real-time multilingual communication.
+
+**Context Loss During Chunk Processing:** Independent processing of audio chunks may reduce contextual continuity, particularly when sentences span multiple chunks or when conversational meaning depends on preceding speech.
+
+**Chronological Ordering Under Concurrent Execution:** Parallel processing may cause chunks to complete in a different order from their capture sequence. Systems must therefore preserve temporal information and reconcile processing results before displaying them.
+
+**Speaker Isolation:** Mixing audio from multiple participants before transcription may compromise speaker attribution and the accuracy of individual transcript streams.
+
+**Cumulative Processing Latency:** Sequential execution of transcription, translation, and speech synthesis may increase end-to-end processing time. Concurrent execution introduces additional scheduling and resource-management requirements.
+
+**Boundary-Level Transcription Errors:** Words or phrases occurring across adjacent audio chunks may be split, repeated, or incompletely recognized. Such errors require acoustic or transcription-level reconciliation mechanisms.
+
+**Resource and Scalability Limitations:** CPU-based speech recognition and external service latency may limit the number of concurrent participants that can be supported within acceptable processing delays.
+
+**Limited Transparency of Commercial Systems:** Proprietary conferencing platforms do not generally expose sufficient internal information for detailed comparison of their audio-processing and concurrency mechanisms.
+
+These unresolved challenges motivate the development of a modular concurrent system with explicit metadata tracking, bounded scheduling, context-preserving translation, and a planned acoustic overlap-reconciliation extension.
+
+## **2.6 Evidence-Backed Research and Engineering Gap**
+
+Existing research and engineering approaches demonstrate significant progress in automatic speech recognition, multilingual translation, speech synthesis, and integrated speech-to-speech communication. However, integrating these components into a concurrent, context-preserving communication system introduces additional engineering challenges that are not fully addressed through isolated component evaluation.
+
+The project identifies an engineering gap in the integration of speaker-specific audio processing, chronological ordering, contextual multilingual translation, bounded concurrent execution, and cross-chunk boundary reconciliation within a modular call-transcription system.
+
+In particular, the engineering gap concerns the development of a system that simultaneously maintains speaker identity and capture metadata across parallel processing, deduplicates target languages within communication rooms, preserves conversational meaning during multilingual translation, and manages out-of-order processing results while establishing a mechanism for reconciling speech across adjacent chunk boundaries.
+
+The current implementation addresses several of these requirements through independent speaker audio processing, a bounded worker pool, metadata-based chronological ordering, context-preserving multilingual translation, and concurrent speech synthesis. However, acoustic overlap reconciliation remains a planned enhancement rather than a demonstrated capability.
+
+The identified gap therefore motivates the continued development of a modular, concurrent, context-preserving multilingual call-transcription architecture that combines these mechanisms and evaluates their performance under multi-user communication conditions.
+
+## **2.7 Positioning of the Proposed System**
+
+The proposed system retains the cascaded speech-processing architecture consisting of audio preprocessing, Whisper-based speech recognition, multilingual machine translation, and text-to-speech synthesis. This architecture was selected because it enables individual components to be independently evaluated and integrated while providing access to intermediate textual outputs.
+
+The initial prototype used serialized processing and a global model lock, resulting in substantial processing delays. The current implementation introduces a concurrent architecture using a bounded JobManager and a thread-safe WhisperPool, allowing audio chunks to be processed across multiple workers while maintaining speaker-specific processing.
+
+The system also incorporates contextual multilingual translation through GPT-4o-mini, selected following comparative benchmarking, and concurrent speech synthesis through asynchronous Edge TTS execution. Chronological transcript presentation is maintained using chunk metadata and timestamp-based sorting.
+
+The positioning of the proposed system is summarized as follows:
+
+- Baseline retained: Cascaded Whisper-based ASR, multilingual translation, and speech synthesis architecture.
+- Engineering improvements introduced: Bounded concurrent scheduling, isolated speaker audio streams, in-memory audio decoding, contextual multilingual translation, concurrent TTS, and chronological transcript ordering.
+- Future enhancements: Acoustic overlap reconciliation across chunk boundaries, GPU-backed ASR acceleration, and broader multi-user scalability validation.
+
+The proposed system therefore represents an engineering-oriented extension of a modular speech-processing architecture rather than the development of entirely new speech recognition or translation models.
+
+## **2.8 Consequences for Requirements, Design and Validation**
+
+The identified research and engineering gap directly influences the system requirements, architecture, implementation decisions, and validation strategy.
+
+The need to preserve speaker identity and chronological ordering led to the inclusion of participant metadata, chunk identifiers, capture timestamps, and sequence information within the system's communication contracts.
+
+The need to process audio efficiently led to the development of a bounded worker-based JobManager and a thread-safe WhisperPool. These mechanisms support concurrent execution while limiting queue growth and managing stale audio chunks.
+
+The need to preserve conversational meaning during translation influenced the selection of a structured multilingual translation approach using a single JSON-mode request for the required target languages. Comparative benchmarking was conducted to evaluate translation latency and API cost before selecting GPT-4o-mini for the current implementation.
+
+The need to reduce speech-synthesis delays led to asynchronous execution of TTS tasks across target languages, with individual language failures isolated from the remaining synthesis tasks.
+
+The identified boundary-reconciliation gap influences the future architecture by motivating the inclusion of a dedicated acoustic overlap-reconciliation component between speech recognition and translation. This component is intended to reconcile transcription information across adjacent audio chunks before multilingual translation and speech synthesis.
+
+The validation strategy consequently focuses on functional correctness, chronological ordering, speaker isolation, translation performance, concurrent speech synthesis, bounded queue behavior, latency measurement, and multi-user load testing. Additional validation will be required to demonstrate acoustic overlap reconciliation and scalability beyond the currently evaluated concurrent workload.

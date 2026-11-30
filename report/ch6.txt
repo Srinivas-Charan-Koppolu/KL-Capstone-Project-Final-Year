@@ -1,0 +1,378 @@
+# **CHAPTER 6**
+
+# **VERIFICATION, VALIDATION, SECURITY AND OPERATIONAL RELIABILITY**
+
+## **6.1 Test Strategy, Environment, Fixtures, Oracles and Traceability**
+
+Verification was performed using a multi-level testing strategy covering component behaviour, model benchmarking, integration behaviour, and concurrent workload testing.
+
+The testing process was organized around the functional requirements REQ-F01 to REQ-F08 and quality-attribute requirements REQ-Q01 to REQ-Q04. The test activities were designed to verify the principal functionality of room management, chronological transcript presentation, audio processing, multilingual translation, speech synthesis, queue management, and concurrent execution.
+
+### **6.1.1 Test Strategy**
+
+The testing strategy consisted of four principal tiers:
+
+**Component Verification:** Testing of individual processing components, including FFmpeg decoding, audio input handling, JSON parsing, noise-marker filtering, and associated processing logic.
+
+**Controlled Model Benchmarking:** Comparative evaluation of translation models through controlled OpenRouter requests, measuring translation latency and API cost.
+
+**Sequential Integration Verification:** Socket.IO-based verification of the audio-processing pipeline using a controlled audio input and checking the integration of audio decoding, speech recognition, translation, and synthesis.
+
+**Concurrent Load Testing:** Testing of multiple virtual users submitting audio-processing requests concurrently across multiple target languages, with measurement of client latency, request outcomes, and queue-related behaviour.
+
+### **6.1.2 Test Environment**
+
+The tests were conducted using the system's local backend environment and external AI services.
+
+The concurrent load test was performed on an HP Pavilion 15-eg2082TU laptop running Windows 11 Home 64-bit with Wi-Fi 6 connectivity, a 12th-generation Intel Core i5-1240P CPU, and 16 GB RAM. Whisper.cpp with the Whisper base model was executed using CPU inference.
+
+The test environment was used to establish the system's current functional and performance baseline.
+
+### **6.1.3 Test Fixtures and Inputs**
+
+The verification activities used controlled inputs and workloads, including:
+
+- Four virtual users with four unique target languages.
+- Out-of-order transcript result delivery to test chronological sorting.
+- A 63,700-byte English WAV input containing the phrase "How are you?"
+- Four-language speech synthesis workloads.
+- Concurrent audio-processing requests designed to trigger queue waiting and stale-job expiration.
+- Controlled translation benchmark inputs for model comparison.
+
+### **6.1.4 Test Oracles and Expected Behaviour**
+
+The expected behaviour for each test was established using the relevant functional and quality-attribute requirements.
+
+The principal verification oracles included:
+
+- Room-level target-language deduplication.
+- Chronological transcript sorting using capture timestamps and chunk numbers.
+- Successful audio decoding and speech recognition.
+- Valid structured translation outputs.
+- Concurrent speech synthesis execution.
+- Queue overflow and stale-job handling.
+- Processing status and error reporting.
+
+The verification results are documented using test identifiers TC-01 through TC-05, corresponding requirement identifiers, observed outcomes, and pass/fail status.
+
+## **6.2 Unit and Component Tests for Critical Logic**
+
+The component testing activities focused on the correctness of individual processing components and their behaviour under controlled inputs.
+
+### **6.2.1 Audio Decoding and Input Validation**
+
+The audio-processing component was tested using WAV audio inputs to verify the in-memory FFmpeg decoding process.
+
+The verification focused on successful audio conversion into the required representation and controlled handling of malformed or unusable inputs.
+
+### **6.2.2 WhisperPool and Speech Recognition**
+
+The speech recognition component was evaluated using controlled audio inputs.
+
+The verification focused on successful transcription, pooled model access, and the processing of independent audio chunks without pre-ASR mixing of participant streams.
+
+### **6.2.3 Structured Translation Output**
+
+The translation component was verified using a controlled transcript input and a target-language request.
+
+The verification checked whether the response contained the expected structured JSON representation and valid translated text for the requested language.
+
+### **6.2.4 Queue and Job Processing Logic**
+
+The JobManager was tested for bounded queue behaviour, job submission, queue-wait handling, and stale-job expiration.
+
+The verification focused on the controlled handling of queue overflow and expiration conditions without uncontrolled worker failure.
+
+### **6.2.5 Speech Synthesis Execution**
+
+The TTS component was verified for concurrent execution across multiple target languages.
+
+The verification checked the successful generation of speech outputs and the isolation of individual language synthesis errors.
+
+## **6.3 API/Contract, Integration and End-to-End Tests**
+
+The integration verification activities evaluated the behaviour of the system across the connected processing components.
+
+The tests verified room management, chronological ordering, audio decoding, transcription, multilingual translation, speech synthesis, and queue management under controlled conditions.
+
+**Table 6.1: Functional and Boundary Verification Matrix**
+
+| Test ID | Target Requirement | Test Condition and Input                                                                    | Expected Behaviour                                                                     | Observed Outcome                                                                                           | Status |
+| ------- | ------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
+| TC-01   | REQ-F01, REQ-F02   | Register four users in `main_room` with languages en, te, hi and ta.                        | RoomManager derives four unique languages and broadcasts room state.                   | Four unique languages were derived and room status was broadcast.                                          | PASS   |
+| TC-02   | REQ-F03            | Deliver out-of-order chunk completions to the browser interface.                            | Transcript cards are sorted by capture timestamps and chunk numbers.                   | Chronological ordering was preserved across concurrent chunk completions.                                  | PASS   |
+| TC-03   | REQ-F04, REQ-F05   | Submit a 63,700-byte English WAV containing "How are you?" for Telugu translation.          | In-memory decoding, transcription, structured translation and valid processing output. | "How are you?" was transcribed and translated to Telugu as "మీరు ఎలా ఉన్నారు?" with generated output.      | PASS   |
+| TC-04   | REQ-F06            | Perform concurrent synthesis across four languages: en, te, hi and ta.                      | All synthesis tasks execute concurrently and individual failures are isolated.         | All four languages were synthesized concurrently, with an average synthesis-stage measurement of 988.5 ms. | PASS   |
+| TC-05   | REQ-F07            | Execute a four-user concurrent burst causing queue waiting beyond the six-second threshold. | Stale job expires and emits an error event while the server remains operational.       | One job expired after 7,187.8 ms queue waiting; the server remained stable.                                | PASS   |
+
+### **6.3.1 TC-01: Room Management and Language Deduplication**
+
+Four participants were registered in the same communication room with the target languages English, Telugu, Hindi, and Tamil.
+
+The verification checked whether the RoomManager correctly derived the unique target-language set and broadcast the room state.
+
+The test demonstrated successful room-level language deduplication and participant registration behaviour.
+
+### **6.3.2 TC-02: Chronological Transcript Ordering**
+
+The browser client was tested with transcript results delivered in an order different from their original capture sequence.
+
+The verification checked whether the client sorted transcript cards using capture timestamps and chunk sequence information.
+
+The test demonstrated that chronological transcript presentation was maintained despite out-of-order processing completion.
+
+### **6.3.3 TC-03: Audio Processing and Translation Integration**
+
+A 63,700-byte WAV input containing the English phrase "How are you?" was submitted to the processing pipeline for Telugu translation.
+
+The verification checked the audio decoding process, speech recognition output, structured translation response, and associated generated processing output.
+
+The observed transcript was "How are you?" and the Telugu translation was "మీరు ఎలా ఉన్నారు?". The test also documented an output artifact of 11,232 bytes associated with the generated MP3 result.
+
+### **6.3.4 TC-04: Concurrent Speech Synthesis**
+
+The speech synthesis component was tested using four target languages: English, Telugu, Hindi, and Tamil.
+
+The verification checked whether the synthesis tasks were executed concurrently and whether individual synthesis failures could be isolated.
+
+The observed result documented concurrent synthesis across all four languages with an average synthesis-stage measurement of 988.5 ms.
+
+### **6.3.5 TC-05: Queue Expiration and Operational Stability**
+
+The JobManager was evaluated during a four-user concurrent burst that produced queue waiting beyond the configured six-second threshold.
+
+The verification checked whether stale jobs were expired and whether the system remained operational during the expiration event.
+
+The observed result documented one expired job with queue waiting of 7,187.82 ms, while the server remained stable.
+
+The test established the implemented queue expiration behaviour under the evaluated workload.
+
+## **6.4 Data-Quality and Model-Evaluation Tests**
+
+The system incorporates AI-based speech recognition and multilingual translation. Verification of these components focused primarily on processing correctness, structured outputs, integration behaviour, and model-selection benchmarking.
+
+### **6.4.1 Speech Recognition Verification**
+
+The Whisper-based speech recognition pipeline was evaluated using controlled English audio inputs.
+
+The verification focused on successful decoding, transcription generation, and integration with subsequent translation processing.
+
+The current testing does not establish a comprehensive speech recognition accuracy evaluation across different speakers, accents, noise levels, or all supported languages.
+
+### **6.4.2 Translation Output Verification**
+
+The translation component was tested using controlled transcript inputs and target-language requests.
+
+The verification checked structured JSON output, the presence of translated text, and successful integration with the subsequent speech synthesis stage.
+
+### **6.4.3 Translation Model Benchmarking**
+
+The translation model evaluation compared Nex-N2.5-Pro and GPT-4o-mini through controlled OpenRouter requests.
+
+The benchmark was conducted using alternating model requests and a fixed greeting sentence to measure latency and API cost under the evaluated workload.
+
+The model benchmark results are presented in Chapter 7.
+
+### **6.4.4 Multilingual Coverage Limitations**
+
+The system is configured to support eleven target-language codes. However, the current verification evidence primarily establishes processing behaviour using the tested English, Telugu, Hindi, and Tamil workloads.
+
+A comprehensive multilingual quality evaluation across all eleven languages using formal translation metrics such as BLEU or COMET has not yet been completed.
+
+## **6.5 Performance, Load, Latency, Scalability and Resource Tests**
+
+Performance verification was conducted to establish a baseline for the concurrent processing architecture and identify bottlenecks across the integrated pipeline.
+
+The testing included sequential processing measurements, translation-model benchmarking, and a four-user concurrent workload.
+
+### **6.5.1 Concurrent Load-Test Configuration**
+
+The concurrent load test was conducted on 26 November 2026 using the `test_socket_load.py` test harness.
+
+The test configuration consisted of:
+
+- Four virtual users.
+- Two requests per user.
+- Eight total requests.
+- Four target languages: English, Telugu, Hindi, and Tamil.
+- A bounded JobManager with four worker threads.
+- Queue capacity of 32 jobs.
+- A six-second queue expiration threshold.
+- CPU-based Whisper inference.
+
+The workload was designed to evaluate concurrent request handling, queue behaviour, processing completion, client latency, and operational stability.
+
+### **6.5.2 Concurrent Load-Test Results**
+
+**Table 6.2: Four-User Concurrent Load-Test Summary**
+
+| Metric                           | Observed Result   |
+| -------------------------------- | ----------------- |
+| Virtual users                    | 4                 |
+| Requests per user                | 2                 |
+| Total requests                   | 8                 |
+| Completed requests               | 7                 |
+| Expired requests                 | 1                 |
+| Completion rate                  | 87.5%             |
+| Mean client latency              | 7,174 ms          |
+| Median client latency            | 7,297 ms          |
+| Minimum client latency           | 4,609 ms          |
+| Maximum client latency           | 10,063 ms         |
+| Successful throughput            | 0.644 requests/s  |
+| Successful throughput per minute | 38.7 requests/min |
+| Expired job queue wait           | 7,187.82 ms       |
+| Burst duration                   | 10.862 seconds    |
+
+The concurrent test demonstrated that the system could process multiple requests simultaneously and maintain operational stability during the evaluated burst workload.
+
+However, one request was expired due to queue waiting beyond the configured threshold. The measured client latency also remained substantially above the project's intended two-second latency target.
+
+### **6.5.3 Performance Bottleneck Identification**
+
+Stage-level processing measurements were collected during the concurrent workload to identify major sources of latency.
+
+**Table 6.3: Concurrent Processing Stage Breakdown**
+
+| Processing Stage                | Measured Time |
+| ------------------------------- | ------------- |
+| JobManager queue wait           | 2,152.63 ms   |
+| FFmpeg audio conversion         | 75.42 ms      |
+| WhisperPool waiting time        | 1,253.97 ms   |
+| Whisper transcription           | 1,139.44 ms   |
+| OpenRouter translation          | 1,507.40 ms   |
+| Concurrent TTS                  | 988.54 ms     |
+| Residual transport and overhead | 56.62 ms      |
+
+The measurements indicate that queue waiting and ASR-related waiting and inference contribute significantly to the overall processing delay.
+
+Translation and speech synthesis also contribute to the total latency, particularly when external services are involved.
+
+The measured bottlenecks provide the basis for the next-stage performance optimization activities.
+
+### **6.5.4 Scalability Limitations**
+
+The current load-test evidence establishes a four-user concurrent baseline.
+
+The system has not yet been validated at eight, twelve, or sixteen concurrent participants. Further evaluation is required to assess performance under larger workloads and to determine whether additional ASR instances, GPU acceleration, or other scheduling and processing optimizations are required.
+
+## **6.6 Security, Privacy, Abuse and Input-Handling Tests**
+
+The security and operational reliability controls focus on secret management, input handling, payload limits, timeouts, and fault isolation.
+
+### **6.6.1 Secret Management**
+
+The OpenRouter API credentials are loaded through environment-based configuration using `.env` and python-dotenv.
+
+The API keys are not intended to be embedded in frontend code or exposed through trace logs.
+
+### **6.6.2 Input Sanitization and Fault Isolation**
+
+The system uses controlled input handling for incoming audio payloads.
+
+The Socket.IO payload buffer is limited to 2 MiB. Malformed Base64 payloads and silent or unusable audio chunks are handled through typed exceptions such as ValueError and NoSpeechError, where applicable.
+
+These mechanisms are intended to prevent invalid inputs from unnecessarily interrupting worker execution.
+
+### **6.6.3 External Service Timeout Controls**
+
+The system uses explicit timeout configuration for external service requests.
+
+- OpenRouter connection timeout: 3 seconds.
+- OpenRouter read timeout: 15 seconds.
+- Edge TTS timeout: 10 seconds.
+- Queue waiting threshold: 6 seconds.
+
+These timeout controls limit the duration for which processing operations may remain waiting for external responses or queue execution.
+
+### **6.6.4 Payload Boundary Controls**
+
+The system limits Socket.IO payload buffers to 2 MiB.
+
+This configuration provides a payload boundary for the communication interface and supports controlled handling of incoming audio data.
+
+### **6.6.5 Security Verification Limitations**
+
+The current implementation includes basic secret management, input handling, payload boundaries, timeout controls, and fault isolation.
+
+However, formal penetration testing, comprehensive vulnerability assessment, adversarial testing, authentication and authorization security evaluation, and independent security audit evidence have not been documented as completed activities.
+
+The implemented controls should therefore be regarded as engineering safeguards within the current prototype rather than evidence of production-grade security validation.
+
+## **6.7 Reliability, Recovery, Retry, Timeout, Backup/Restore and Rollback Tests**
+
+The system incorporates reliability mechanisms to manage processing overload, partial service failures, and controlled waiting.
+
+### **6.7.1 Bounded Queue and Backpressure**
+
+The JobManager uses a bounded queue with a capacity of 32 jobs.
+
+Queue capacity prevents unbounded pending job growth and enables the system to handle workload overload through controlled job submission and overflow handling.
+
+### **6.7.2 Stale-Job Expiration**
+
+Audio jobs waiting beyond the configured six-second threshold are expired.
+
+This mechanism prevents outdated audio chunks from occupying processing resources indefinitely and supports the system's real-time processing objective.
+
+### **6.7.3 Partial Speech Synthesis Failure Isolation**
+
+Speech synthesis is executed concurrently across target languages.
+
+Individual synthesis failures are isolated so that one language-specific error does not necessarily prevent successful results from being generated for other languages.
+
+### **6.7.4 External Service Timeout Handling**
+
+Explicit timeout configurations are used for translation and speech synthesis requests.
+
+The timeout controls reduce indefinite waiting and support controlled handling of external-service delays.
+
+### **6.7.5 Recovery and Operational Limitations**
+
+The current evidence establishes queue expiration, timeout configuration, and partial TTS failure isolation.
+
+However, formal backup and restore testing, automated retry validation, deployment rollback testing, recovery-time measurement, and disaster recovery validation have not been documented as completed tests.
+
+These activities remain relevant for a production-oriented release.
+
+## **6.8 Accessibility, Usability and User-Acceptance Tests**
+
+The system provides a browser-based interface for participant registration, microphone audio capture, transcript presentation, and synthesized audio playback.
+
+The current implementation supports the basic interaction workflow required to operate the multilingual transcription system.
+
+The verification activities primarily focused on the functional integration of the audio-processing pipeline and concurrent processing behaviour.
+
+Formal accessibility testing, usability studies, structured stakeholder feedback collection, and user-acceptance evaluation using defined task-based protocols have not yet been documented as completed activities.
+
+Further evaluation is required to assess the usability of the interface, accessibility of transcript presentation, audio playback controls, and user experience across different communication environments.
+
+## **6.9 Defect and Issue Closure, Failed Tests, Accepted Waivers and Residual Operational Risks**
+
+The verification activities established the functional behaviour of the implemented system across room management, chronological transcript ordering, audio processing, translation, speech synthesis, and bounded job scheduling.
+
+The identified limitations and residual risks are summarized below.
+
+**Table 6.4: Residual Issues and Operational Risks**
+
+| Issue ID | Identified Issue / Risk                                                                        | Current Status | Planned Action                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| ISSUE-01 | Cross-chunk acoustic overlap reconciliation is not implemented.                                | Pending        | Implement adjacent chunk reconciliation and validate boundary transcription behaviour.                    |
+| ISSUE-02 | End-to-end latency exceeds the intended 2,000 ms target.                                       | Open           | Optimize ASR execution, queue waiting, and processing-stage latency.                                      |
+| ISSUE-03 | Scalability beyond four concurrent users has not been validated.                               | Open           | Conduct load testing with 8, 12 and 16 concurrent participants.                                           |
+| ISSUE-04 | Comprehensive multilingual quality evaluation has not been completed.                          | Open           | Evaluate translation quality across all configured languages using appropriate metrics and test datasets. |
+| ISSUE-05 | Formal security assessment has not been completed.                                             | Open           | Conduct structured threat assessment and security testing.                                                |
+| ISSUE-06 | Formal accessibility and user-acceptance evaluation has not been completed.                    | Open           | Conduct task-based usability and accessibility evaluation.                                                |
+| ISSUE-07 | Production recovery, backup, rollback and deployment resilience have not been formally tested. | Open           | Establish operational procedures and recovery validation.                                                 |
+
+### **6.9.1 Verification Summary**
+
+The verification activities demonstrated the implemented behaviour of the principal functional components.
+
+The room management and chronological transcript ordering mechanisms were successfully verified. Audio decoding, speech recognition, translation integration, concurrent speech synthesis, and bounded queue expiration were also verified through the documented test cases.
+
+The concurrent load test established a baseline under a four-user workload. However, the measured processing latency exceeded the intended two-second target, and one request expired under the evaluated burst workload.
+
+The verification evidence therefore demonstrates the current functional implementation and its tested operating conditions rather than complete closure of all project objectives.
+
+The remaining engineering activities include acoustic overlap reconciliation, latency optimization, larger-scale scalability testing, comprehensive multilingual quality evaluation, and additional security, usability, and operational reliability validation.
+

@@ -1,0 +1,536 @@
+PERFORMANCE, QUALITY, AND SCALABILITY EVALUATION OF A HOSTED-MODEL
+MULTILINGUAL SPEECH-TO-SPEECH TRANSLATION SYSTEM
+
+Working Draft — Version 1 Citation, formatting, and figure placeholders
+are intentionally left for a later revision.
+
+ABSTRACT
+
+Real-time multilingual communication can be difficult when participants
+do not share a common language. Speech-to-speech translation systems can
+reduce this barrier by combining automatic speech recognition, machine
+translation, and text-to-speech synthesis. However, the practical
+usefulness of such systems depends not only on translation quality but
+also on latency, reliability, and the cost of serving multiple target
+languages. This paper presents an implementation-oriented evaluation of
+a hosted-model multilingual speech-to-speech translation pipeline
+designed for live communication. The system captures audio in a browser,
+transfers audio chunks to a Flask-based backend using Socket.IO,
+transcribes English speech with Whisper.cpp, translates the recognized
+text through a hosted large language model, and synthesizes translated
+speech using Microsoft Edge TTS. The initial evaluation compares
+nex-agi/nex-n2.5-pro and openai/gpt-4o-mini for English-to-Telugu,
+English-to-Hindi, English-to-Tamil, and an additional
+English-to-Malayalam test. For the sentence “Hello everyone. Welcome to
+our meeting.”, the measured translation-request latency was lower for
+GPT-4o mini in all four target-language tests. The mean observed latency
+across these four single observations was 4,422.374 ms for nex-n2.5-pro
+and 1,406.722 ms for GPT-4o mini, corresponding to a descriptive
+reduction of approximately 68.2%. These results are preliminary and are
+not a substitute for repeated trials or a complete end-to-end
+evaluation. The paper describes the system pipeline, experimental setup,
+initial findings, limitations, and an evaluation plan for latency,
+translation quality, language-dependent synthesis time, and scalability.
+
+Keywords: speech-to-speech translation, multilingual communication,
+automatic speech recognition, large language models, text-to-speech,
+latency evaluation, real-time communication
+
+1.  INTRODUCTION
+
+Language differences remain a practical obstacle in online meetings,
+collaborative work, and other live conversations. A participant may
+understand the source language only partially, while a translated
+transcript alone may not provide the immediacy or accessibility of
+spoken communication. A speech-to-speech translation system attempts to
+reduce this barrier by converting spoken input into text, translating
+the recognized content into a target language, and generating speech
+that listeners can play back.
+
+A practical system must coordinate several components. Audio capture and
+transfer introduce processing and network delay. Automatic speech
+recognition can produce transcription errors that propagate into
+translation. A hosted translation model may produce a response with
+variable latency depending on the service, prompt, input length, and
+network conditions. Speech synthesis adds another processing stage, and
+serving multiple target languages can increase total processing time.
+Consequently, the quality of the final experience cannot be assessed
+using translation quality or model response time alone.
+
+This work studies an implemented browser-to-backend speech translation
+pipeline intended for live communication. The implementation uses
+browser audio capture, a Flask-based backend with Socket.IO
+communication, Whisper.cpp for English speech transcription, a hosted
+language model accessed through OpenRouter for translation, and
+Microsoft Edge TTS for synthesized output. The current experimental
+focus is English as the source language and Telugu, Hindi, and Tamil as
+the primary target languages. Malayalam is included as an additional
+exploratory target in the initial model comparison.
+
+The main objective is to characterize the system’s initial latency
+behavior and establish a repeatable evaluation framework. The current
+results focus on translation-request latency for two hosted models using
+the same short English transcript. These measurements provide an initial
+comparison, but they do not establish complete end-to-end latency or
+overall translation superiority. The paper therefore separates directly
+observed results from planned evaluation and identifies the additional
+evidence required for a stronger comparison.
+
+The contributions of this work are: 1. An implementation description of
+a browser-based speech-to-speech translation pipeline combining audio
+capture, transcription, hosted-model translation, and speech synthesis.
+2. An initial comparison of translation-request latency for two hosted
+models across four English-to-target-language tests. 3. A stage-oriented
+evaluation framework that distinguishes translation latency from
+full-pipeline latency and identifies language-specific synthesis,
+quality, reliability, and scalability as separate evaluation dimensions.
+4. A discussion of the limitations of the current evidence and a
+practical plan for a more rigorous evaluation.
+
+2.  BACKGROUND AND PROBLEM STATEMENT
+
+A cascaded speech-to-speech translation system typically consists of
+automatic speech recognition, text translation, and text-to-speech
+synthesis. In a cascaded design, the output of one stage becomes the
+input to the next. This architecture is modular: each component can be
+replaced or measured independently. It also means that errors and delays
+can accumulate across stages.
+
+Automatic speech recognition converts an audio signal into a text
+transcript. If words, names, numbers, or negation are transcribed
+incorrectly, the translation model may not have enough information to
+recover the intended message. The translation stage maps the recognized
+text into a target language while attempting to preserve meaning, tone,
+and relevant context. The synthesis stage generates speech from the
+translated text. The final user-visible delay depends on the interaction
+between these stages and the way the application schedules and delivers
+the outputs.
+
+Hosted translation models offer a practical way to compare different
+language models without operating each model locally. However, request
+latency can vary with network conditions and service-side load. A single
+request therefore provides an observation rather than a stable estimate
+of expected performance. Likewise, a short greeting is useful for a
+smoke test but does not represent the range of expressions encountered
+in real conversations.
+
+The problem addressed in this work is how to evaluate the latency and
+practical behavior of a hosted-model translation stage within a complete
+speech-to-speech application. The initial experiments ask whether two
+candidate models differ in observed translation-request latency for the
+same English sentence across several target languages. The broader
+evaluation plan considers how those differences relate to the full
+pipeline, translation quality, language-dependent synthesis,
+reliability, and serving multiple target languages.
+
+This study does not claim to solve every challenge in live multilingual
+communication. In particular, the current system description does not
+establish that speaker diarization, speaker-identity preservation, or
+true overlapping-speech reconciliation has been implemented. Those
+capabilities are outside the verified scope of the current results.
+
+3.  SYSTEM ARCHITECTURE
+
+3.1 Overview
+
+The implemented application follows a cascaded processing pipeline:
+
+Browser audio capture -> audio transfer to backend -> audio conversion
+and preparation -> Whisper.cpp transcription -> hosted-model translation
+request -> translation response decoding and validation -> Edge TTS
+synthesis for the requested target language -> translated audio returned
+to the client for playback
+
+The browser captures the speaker’s audio and sends audio data to the
+backend through Socket.IO communication. The backend coordinates
+processing and passes the audio through the recognition, translation,
+and synthesis stages. The translated output is associated with the
+requested target language and delivered to the relevant client-side
+playback flow.
+
+3.2 Audio capture and backend communication
+
+The front end is responsible for capturing microphone audio and
+transferring it to the backend. The backend uses Flask and
+Socket.IO-based communication to receive and process the submitted
+audio. Audio chunking supports incremental processing rather than
+requiring the entire conversation to be recorded before any output is
+produced. The exact user-perceived delay, however, depends on chunk
+size, buffering, network transfer, processing, and playback behavior.
+Server-side pipeline timings alone do not measure the full time from the
+original microphone capture to audible playback.
+
+3.3 Audio preparation and speech recognition
+
+Before recognition, the incoming audio is converted or prepared for the
+transcription component. Whisper.cpp is used to obtain an English
+transcript from the audio. The transcript becomes the source text for
+the translation request. Recognition time and audio-conversion time
+should be measured independently because they represent different
+stages. Recognition accuracy should also be evaluated separately from
+translation quality, since an incorrect source transcript can make the
+final translation appear incorrect even when the translation model
+faithfully translates the supplied text.
+
+3.4 Hosted-model translation
+
+The backend sends the recognized English text and the requested
+target-language information to a hosted language model through
+OpenRouter. The current model comparison considers nex-agi/nex-n2.5-pro
+and openai/gpt-4o-mini. The translation response is decoded, parsed, and
+validated before it is passed to synthesis. Translation-request latency
+is measured separately from response decoding and validation where
+instrumentation is available.
+
+The initial comparison uses the same short source sentence for each
+model-language test. This helps control the source text, but it does not
+control all sources of variation, including network conditions and
+service-side load. The current results therefore describe the observed
+request times from the recorded runs and should not be interpreted as
+definitive model benchmarks.
+
+3.5 Speech synthesis and output
+
+Microsoft Edge TTS generates spoken output from the translated text.
+Synthesis is performed for the requested target language, and the
+resulting audio is returned for playback. Synthesis duration may vary by
+language, voice, text length, and service conditions. For this reason,
+TTS should be measured independently for each target language and should
+not be assumed to have identical duration across all outputs.
+
+3.6 Timing boundaries
+
+Three timing boundaries are important: - Translation-request latency:
+the duration reported by the model-comparison test for the translation
+operation. - Server-side pipeline latency: the measured duration of the
+backend processing pipeline, from the start of the instrumented pipeline
+through its completion. - End-to-end user-perceived latency: the elapsed
+time from the relevant microphone capture point to the time translated
+audio becomes available or starts playing in the browser.
+
+These quantities are not interchangeable. In particular,
+translation-request latency excludes transcription and TTS unless the
+test explicitly includes those operations. Similarly, server-side
+pipeline timing may exclude browser capture, transfer, and playback. A
+valid full-pipeline comparison should measure the same timing boundary
+under equivalent conditions for both models.
+
+4.  EXPERIMENTAL METHODOLOGY
+
+4.1 Initial model comparison
+
+The initial experiment compares two hosted translation models: -
+nex-agi/nex-n2.5-pro - openai/gpt-4o-mini
+
+The source transcript was held constant:
+
+“Hello everyone. Welcome to our meeting.”
+
+Each model was tested separately for a single target language. The
+target languages were Telugu (te), Hindi (hi), Tamil (ta), and Malayalam
+(ml). The latency values reported by the test script are treated as
+translation-completion times for these individual requests. They are not
+full speech-to-speech pipeline measurements.
+
+4.2 Measurements
+
+For each request, the recorded fields include the model identifier,
+source transcript, requested target language, reported translation
+latency, and generated translation. The current initial comparison
+contains one observation per model for each target language. The mean
+values in this paper are arithmetic summaries of those four observations
+only.
+
+A stronger follow-up experiment should use the same set of English
+sentences for both models and repeat each model-language combination
+multiple times. It should record successful and failed requests,
+latency, output text, token usage and cost where available, and the
+timing boundary used. Median and percentile latency should be reported
+when enough repeated observations are available. Experimental conditions
+should document the audio-recognition model, prompt, language settings,
+deployment environment, and relevant network configuration.
+
+4.3 Translation-quality assessment
+
+The current sample is too small to establish general translation
+quality. A fuller assessment should use a set of English utterances
+covering greetings, questions, meeting statements, longer sentences,
+negation, names, numbers, and context-dependent expressions. Both models
+should receive identical source text and equivalent instructions.
+
+Quality should be evaluated for meaning preservation, grammatical
+correctness, naturalness, and omissions or additions. Ideally, fluent
+speakers or qualified evaluators of each target language should review
+anonymized outputs using a defined rating scale. Automated metrics may
+be included where appropriate, but they should not replace human
+assessment for a small multilingual dataset without discussing their
+limitations.
+
+4.4 Full-pipeline evaluation
+
+The full-pipeline experiment should measure audio conversion,
+transcription, translation, response parsing, synthesis per target
+language, and total pipeline time. Each stage timing and the total must
+come from the same run. If the application serves multiple target
+languages in one request, the experiment should record whether
+translation is shared across languages, whether synthesis is sequential
+or concurrent, and how total latency changes as the number of target
+languages increases.
+
+4.5 Scalability evaluation plan
+
+Scalability remains a planned evaluation dimension rather than an
+established result in the current dataset. A controlled experiment
+should vary the number of simultaneous clients or requests and record
+throughput, median and high-percentile latency, failures, and resource
+utilization. Tests should specify the deployment environment and
+workload. Conclusions about scalability should be drawn only after such
+tests are performed.
+
+5.  INITIAL RESULTS
+
+5.1 Translation-request latency
+
+Table 1 lists the observed translation-completion times from the four
+initial model-language tests.
+
+Table 1. Initial translation-request latency
+
+Target language | nex-agi/nex-n2.5-pro (ms) | openai/gpt-4o-mini (ms) |
+Observed reduction Telugu | 3470.170 | 1578.617 | 54.5% Hindi | 5187.178
+| 1349.500 | 74.0% Tamil | 4774.673 | 1553.277 | 67.5% Malayalam |
+4257.476 | 1145.494 | 73.1% Mean of four observations | 4422.374 |
+1406.722 | 68.2%
+
+The reduction for each language is calculated as:
+
+Reduction (%) = ((baseline latency - GPT-4o mini latency) / baseline
+latency) x 100.
+
+Across these four observations, GPT-4o mini had lower reported
+translation latency for every tested target language. The arithmetic
+mean was 4,422.374 ms for nex-agi/nex-n2.5-pro and 1,406.722 ms for
+GPT-4o mini. The mean reduction calculated from the two means was
+approximately 68.2%, and the ratio of the means was approximately 3.14.
+These are descriptive statistics for four single observations, not
+estimates based on repeated trials. The results suggest that GPT-4o mini
+is a promising candidate for further latency testing in this particular
+setup, but they do not establish that it will always be faster under
+other conditions.
+
+5.2 Observed translation outputs
+
+For Telugu, the original model produced “హలో అందరికీ. మా సమావేశానికి స్వాగతం.” and
+GPT-4o mini produced “అందరికి నమస్కారం. మా సమావేశానికి స్వాగతం.” The greeting
+differs, while the meeting-welcome meaning is broadly retained.
+
+For Hindi, both models produced the same output: “नमस्ते सभी को। हमारी बैठक
+में आपका स्वागत है।”
+
+For Tamil, both models produced the same output: “எல்லோருக்கும் வணக்கம். எங்கள்
+கூட்டத்திற்கு வரவேற்கிறோம்।”
+
+For Malayalam, the original model produced “എല്ലാവർക്കും നമസ്കാരം. ഞങ്ങളുടെ
+യോഗത്തേക്ക് സ്വാഗതം.” GPT-4o mini produced “എല്ലാവർക്കും നമസ്കാരം. നമ്മുടെ
+യോഗത്തിലേക്ക് സ്വാഗതം।” The wording differs slightly in the phrase
+corresponding to “our meeting.”
+
+These examples show that the models produced broadly similar
+translations for this short sentence, with identical outputs for Hindi
+and Tamil in the recorded tests and minor wording differences for Telugu
+and Malayalam. This observation is not a formal quality evaluation. One
+sentence cannot establish relative accuracy, fluency, or robustness
+across the target languages.
+
+5.3 Full-pipeline timing observations
+
+An earlier instrumented run of the pipeline recorded the following stage
+timings for a request targeting Telugu:
+
+Audio conversion: 92.214 ms Whisper transcription: 962.751 ms OpenRouter
+request: 5610.434 ms OpenRouter response decoding: 0.194 ms Translation
+parsing and validation: 0.028 ms Translation stage total: 5610.832 ms
+Telugu TTS: 1215.387 ms TTS stage total: 1235.155 ms Pipeline total:
+7907.617 ms
+
+In that individual run, the OpenRouter request was the largest measured
+stage, followed by TTS and Whisper transcription. The pipeline total was
+approximately 7.91 seconds for that run. This is a single observed
+baseline run and should not be directly compared with the model-language
+request times in Table 1: the tests used different timing contexts and
+request configurations. A fair end-to-end model comparison requires
+collecting all stage timings and the total under equivalent conditions
+for each model.
+
+5.4 TTS observations
+
+The application uses the same Edge TTS service in the model-comparison
+workflow. TTS duration should be reported from the absolute timings
+recorded for each language and test run. The observed differences
+between language-specific TTS durations are useful for understanding
+language effects, but relative differences alone are not sufficient to
+calculate absolute full-pipeline times. Since the current translation
+tests and earlier pipeline measurements were not all captured in the
+same runs, this draft does not combine them into a new full-pipeline
+comparison.
+
+6.  DISCUSSION
+
+The initial results show a clear descriptive difference in
+translation-request latency between the two tested hosted models for the
+chosen sentence. GPT-4o mini returned a translation more quickly in all
+four recorded language-specific tests. This finding makes it a
+reasonable candidate for further evaluation in the application,
+especially where the translation request contributes substantially to
+response delay.
+
+However, latency is only one component of system performance. The output
+must preserve meaning and remain natural in the target language. The
+initial examples are broadly similar, but the dataset is too small to
+distinguish the models reliably on quality. Longer sentences, contextual
+references, negation, names, and numbers may reveal differences not
+visible in a greeting.
+
+The earlier full-pipeline timing also demonstrates why stage-level
+measurement is useful. In that particular run, the hosted translation
+request dominated the measured pipeline duration. Optimizing or
+selecting a faster translation model could therefore reduce server-side
+delay, but the effect on end-to-end performance must be measured
+directly. Transcription, synthesis, audio transfer, buffering, and
+browser playback can still contribute to the delay experienced by a
+user.
+
+The target language may also affect synthesis time and output length. A
+fair multilingual evaluation should retain per-language measurements
+instead of treating TTS as a constant. When several target languages are
+requested, the system should be evaluated for both total completion time
+and the time until the first target-language output becomes available,
+if the application supports such behavior.
+
+Finally, a live-call system should be evaluated under realistic workload
+conditions. Single-request tests cannot establish how the application
+behaves when multiple participants send audio simultaneously.
+Concurrency may introduce queuing, resource contention, and variability
+in external service response times. These effects require a separate
+controlled experiment.
+
+7.  LIMITATIONS
+
+This first evaluation has several limitations.
+
+First, the direct model comparison uses one short English sentence and
+one recorded request per model-language combination. The sample is
+insufficient for statistical inference and may not represent typical
+conversational speech.
+
+Second, the reported model-comparison values represent
+translation-request latency as reported by the test script. They should
+not be interpreted as complete speech-to-speech latency. The earlier
+full-pipeline timing is a separate observation with a different
+measurement context.
+
+Third, translation quality has been inspected only through the example
+outputs. No formal human rating, reference-based evaluation, or
+adequately sized multilingual test set has yet been completed.
+
+Fourth, hosted-model latency depends on network conditions and
+service-side factors that may vary between requests. The present
+observations do not quantify that variability.
+
+Fifth, the current results do not establish cost efficiency, throughput,
+concurrent-user capacity, failure rates, or production scalability.
+Those outcomes require further measurement.
+
+Sixth, the current paper does not claim verified implementation of
+speaker diarization, preservation of a speaker’s voice identity, or true
+reconciliation of overlapping speech. Such features should be treated as
+future work unless separately implemented and evaluated.
+
+These limitations define the next stage of the study rather than
+invalidate the initial implementation and observations.
+
+8.  FUTURE WORK
+
+Future work will expand the evaluation in five directions.
+
+First, the translation dataset will be expanded to include diverse
+English utterances representative of live meetings. Each model will be
+tested using identical inputs and comparable settings, with repeated
+runs to estimate typical latency and variation.
+
+Second, translation quality will be evaluated separately for Telugu,
+Hindi, and Tamil, with Malayalam retained as an additional language if
+the final scope permits. Human evaluators familiar with each language
+will assess meaning preservation, grammatical correctness, naturalness,
+and omissions or additions.
+
+Third, complete pipeline measurements will be collected for each model
+and target language under consistent conditions. The study will record
+stage-level durations, total server-side processing time, and—where
+instrumentation permits—browser-level capture-to-playback latency.
+
+Fourth, the effect of target-language fan-out will be measured by
+comparing requests for one language with requests for multiple
+languages. This experiment will clarify whether synthesis or other
+stages dominate as the number of target languages increases.
+
+Fifth, controlled concurrency tests will evaluate throughput,
+high-percentile latency, request failures, and resource use. If overlap
+reconciliation or speaker-related features are added to the application,
+they will be evaluated as separate capabilities with clearly defined
+metrics.
+
+9.  CONCLUSION
+
+This paper presented an implementation and preliminary performance
+evaluation of a hosted-model multilingual speech-to-speech translation
+pipeline for live communication. The system combines browser audio
+capture, Flask/Socket.IO backend coordination, Whisper.cpp
+transcription, hosted-model translation through OpenRouter, and
+Microsoft Edge TTS synthesis.
+
+In the initial comparison using the English sentence “Hello everyone.
+Welcome to our meeting.”, GPT-4o mini had lower observed
+translation-request latency than nex-agi/nex-n2.5-pro for Telugu, Hindi,
+Tamil, and Malayalam. The mean of the four recorded observations
+decreased from 4,422.374 ms to 1,406.722 ms, a descriptive reduction of
+approximately 68.2%. These results are preliminary and apply only to the
+recorded requests; they do not establish a general performance guarantee
+or prove that the models have equivalent translation quality.
+
+An earlier full-pipeline run recorded approximately 7.91 seconds of
+server-side pipeline time, with the hosted translation request
+representing the largest measured stage in that run. Because the
+model-comparison and full-pipeline measurements were collected under
+different conditions, they must remain separate until a controlled
+end-to-end comparison is completed.
+
+The current findings support further evaluation of GPT-4o mini as a
+candidate translation model, while emphasizing the need for repeated
+trials, multilingual quality assessment, consistent full-pipeline
+timing, and controlled scalability testing. The broader goal is to
+assess the practical trade-offs among latency, translation quality,
+language coverage, and system behavior in live multilingual
+communication.
+
+DRAFT NOTES FOR THE NEXT REVISION
+
+1.  Add verified citations for speech-to-speech translation, automatic
+    speech recognition, neural machine translation, speech synthesis,
+    latency evaluation, and relevant hosted-model studies.
+2.  Confirm the target conference, paper template, page limit, and
+    citation style with the mentor.
+3.  Confirm exact Whisper.cpp model and settings, audio format and chunk
+    duration, translation prompt, API parameters, Edge TTS voice
+    settings, hardware, and deployment environment.
+4.  Confirm whether Malayalam remains in the main evaluation or is
+    reported only as an exploratory result.
+5.  Add diagrams for the system architecture and timing boundaries.
+6.  Add repeated model-language trials and a formal translation-quality
+    evaluation if feasible.
+7.  Do not present illustrative or cross-run calculated totals as
+    measured end-to-end results.
+8.  Check the cost field’s unit and provider definition before reporting
+    cost figures.
+9.  Verify every implementation claim against the current code before
+    submission.

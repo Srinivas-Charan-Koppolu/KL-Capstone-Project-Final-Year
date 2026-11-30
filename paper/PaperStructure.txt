@@ -1,0 +1,13 @@
+# Conference Paper Structure and Page Allocation
+
+| S. No. | Paper Component | Approx. Pages |
+|---:|---|---:|
+| 1 | Title, Abstract, and Keywords | 0.5 |
+| 2 | I. Introduction | 0.5–1 |
+| 3 | II. Related Work | 1–1.5 |
+| 4 | III. System Architecture and Design | 1 |
+| 5 | IV. Proposed Methodology | 1 |
+| 6 | V. Experimental Setup | 0.5–1 |
+| 7 | VI. Results and Discussion | 1–1.5 |
+| 8 | VII. Conclusion and Future Work | 0.5 |
+| 9 | References | 1–1.5 |

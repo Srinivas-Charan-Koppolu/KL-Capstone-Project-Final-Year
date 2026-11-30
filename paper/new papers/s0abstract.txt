@@ -1,0 +1,14 @@
+
+## Title
+
+**Latency Characterization of a Hosted-Model Multilingual Speech-to-Speech Translation Pipeline**
+
+## Abstract
+
+Multilingual communication presents challenges when participants speak different languages and require translated speech with minimal delay. This paper presents the implementation and preliminary latency characterization of a cascaded multilingual speech-to-speech translation pipeline designed for browser-based communication. The system integrates browser-based audio capture and playback, Flask-SocketIO communication, FFmpeg-based audio conversion, Whisper.cpp speech recognition, hosted large language model translation through OpenRouter, and Microsoft Edge text-to-speech synthesis. A room-based routing mechanism distributes translated outputs according to participants’ requested target languages. The evaluation compares two hosted translation models across Telugu, Hindi, Tamil, and Malayalam using a fixed English input, examines a three-language translation workload over three runs, and analyzes stage-level timings from one complete server-side execution. In the single-target experiment, OpenAI GPT-4o mini achieved an approximately 68.2% lower mean recorded translation-request latency than the Nex AGI N2.5 Pro model. In the separate multi-target experiment, its mean recorded workload completion time was approximately 85.75% lower. Analysis of one complete server-side execution identified the hosted translation request as the largest individually recorded processing stage, accounting for approximately 71.0% of the reported pipeline duration. These findings indicate that hosted-model selection can substantially influence the latency of the tested workloads. However, the limited number of observations and the absence of complete microphone-to-playback measurements constrain generalization. The study establishes an initial empirical foundation for further investigation of latency optimization, translation quality, and responsiveness in multilingual communication systems.
+
+## Keywords
+
+Multilingual speech translation, speech-to-speech translation, latency characterization, automatic speech recognition, large language models, text-to-speech synthesis, hosted translation models, real-time communication.
+
+One important note: I recommend retaining latency characterization rather than claiming real-time translation performance in the title. Your current results measure translation-request latency and one server-side pipeline execution, not the complete delay from a speaker's microphone to the recipient hearing translated speech. This title accurately reflects the evidence you have collected.

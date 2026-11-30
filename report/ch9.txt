@@ -1,0 +1,305 @@
+# **CHAPTER 9**
+
+# **PROJECT EXECUTION, REVIEW-GATE CLOSURE AND TEAM CONTRIBUTIONS**
+
+## **9.1 Semester VII and VIII Milestone Synthesis**
+
+The capstone project was executed under the Cluster A Software Systems Engineering framework, with the project mandate established during the initial review phase and progressively refined through literature review, architecture design, implementation, integration, and performance evaluation.
+
+The project execution focused on establishing the system architecture, identifying the research and engineering gap, selecting the technical stack, implementing the concurrent multilingual processing pipeline, and evaluating the resulting system.
+
+The current implementation represents the completed work and evaluation baseline for the documented proceedings. The remaining activities include acoustic overlap reconciliation, extended scalability validation, and final performance optimization.
+
+**Table 9.1: Semester-Level Milestone Synthesis**
+
+| Semester / Stage                             | Major Activities                                                                                                                  | Engineering Outcome                                                                          | Status    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------- |
+| Semester VII – Capstone Project 1            | Project mandate, problem definition, literature review, requirement development and initial architecture planning.                | Established the research gap, objectives, system architecture direction and technical stack. | Completed |
+| Semester VII – Prototype and PDR preparation | Translation model benchmarking, concurrent architecture development, room management, audio processing and integration.           | Established the core concurrent transcription and multilingual translation prototype.        | Completed |
+| PDR milestone                                | Integrated architecture, GPT-4o-mini model selection, concurrent processing implementation and initial workload evaluation.       | Four-user concurrent baseline and core integrated processing workflow established.           | Closed    |
+| Semester VIII – Next proceedings             | Acoustic overlap reconciliation, latency optimization, expanded concurrency testing and extended multilingual quality validation. | Planned engineering extensions and final validation activities.                              | Planned   |
+| CDR and Final Defence                        | Design freeze, integrated validation, final results and project closure evidence.                                                 | Final validation and closure of remaining objective gaps.                                    | Planned   |
+
+The project execution evolved from establishing the technical foundation during the initial semester to implementing and evaluating an integrated system during the current proceedings.
+
+The subsequent proceedings are intended to address the unresolved performance, overlap reconciliation, and scalability requirements.
+
+## **9.2 G0, R1, PDR, CDR and Final Defence Decision/Cclosure Summary**
+
+The project was reviewed against the principal milestone gates associated with its development and evaluation.
+
+### **9.2.1 G0 – Project Mandate Approval**
+
+The G0 milestone established the approved project mandate:
+
+Context-Preserving Multilingual Call Transcription with Overlap Reconciliation.
+
+The mandate defined the principal project direction, covering multilingual transcription, context preservation, concurrent communication processing, and overlap reconciliation.
+
+The project objectives O1–O5 were established under the mandate.
+
+Status: Closed.
+
+### **9.2.2 R1 – Requirements and Research Review**
+
+The R1 milestone focused on completing the literature review, establishing the research gap, and selecting the technical architecture and technology stack.
+
+The review established the need for a concurrent processing architecture, isolated participant streams, context-preserving multilingual translation, and chronological transcript ordering.
+
+The selected architecture incorporated Whisper.cpp, OpenRouter translation, and Microsoft Edge TTS.
+
+Status: Closed.
+
+### **9.2.3 PDR – Preliminary Design Review**
+
+The PDR milestone established the implementation direction and validated the principal architecture decisions.
+
+The project benchmarked translation models, selected GPT-4o-mini, implemented the concurrent context-preserving processing pipeline, and completed the initial four-user load baseline.
+
+The integrated implementation demonstrated the core processing workflow, chronological ordering, bounded job scheduling, and concurrent speech synthesis.
+
+Status: Closed.
+
+### **9.2.4 CDR – Critical Design Review**
+
+The CDR milestone is planned for the next proceedings.
+
+The planned activities include design freeze for acoustic overlap reconciliation, multi-instance or GPU-backed ASR optimization, extended workload validation, and final integrated verification.
+
+The design review is intended to establish the finalized implementation and validation approach for the remaining objectives.
+
+Status: Planned.
+
+### **9.2.5 Final Defence**
+
+The Final Defence milestone is planned for the completion of the subsequent proceedings.
+
+The planned evaluation includes final integrated system validation, performance evaluation against the intended latency target, overlap reconciliation validation, and multi-speaker scalability testing.
+
+The final defence evidence is expected to establish the closure status of the remaining objectives.
+
+Status: Planned.
+
+**Table 9.2: Review-Gate Closure and Continuation Schedule**
+
+| Gate          | Timeline                   | Key Engineering Decision / Outcome                                                                        | Status  |
+| ------------- | -------------------------- | --------------------------------------------------------------------------------------------------------- | ------- |
+| G0            | Phase 1 – Week 2           | Approved project mandate and O1–O5.                                                                       | Closed  |
+| R1            | Phase 1 – Week 6           | Literature review completed and cascaded Whisper.cpp, OpenRouter and Edge TTS architecture selected.      | Closed  |
+| PDR           | Phase 1 – Week 15          | GPT-4o-mini benchmarked, concurrent context-preserving system built, four-user load baseline established. | Closed  |
+| CDR           | Next Proceedings – Week 3  | Design freeze for overlap reconciliation and ASR scaling.                                                 | Planned |
+| Final Defence | Next Proceedings – Week 15 | Final integrated validation, latency evaluation, overlap accuracy and 8–16 user load tests.               | Planned |
+
+## **9.3 Material Risks, Issues, Deviations and Change Decisions**
+
+The project underwent several engineering changes during implementation to address processing latency, concurrency, audio handling, translation performance, and speech synthesis integration.
+
+The changes were introduced based on observed implementation behaviour and benchmark evidence.
+
+### **9.3.1 CHG-01: Prioritizing Stream Isolation and Chronological Ordering**
+
+The planned acoustic overlap reconciliation work was deferred to the subsequent proceedings.
+
+The current proceedings prioritized per-speaker audio stream isolation, metadata lineage, and chronological ordering before introducing stateful cross-chunk acoustic reconciliation.
+
+This decision enabled the team to establish the concurrent processing architecture and validate its fundamental stream and chunk handling behaviour before implementing the more complex boundary reconciliation mechanism.
+
+Status: Acoustic boundary reconciliation remains pending.
+
+### **9.3.2 CHG-02: Translation Model Replacement**
+
+The initial translation model, Nex-N2.5-Pro, was replaced with GPT-4o-mini as the default translation model.
+
+The decision was supported by the nine-run four-language benchmark, which demonstrated a 73.39% reduction in mean translation latency and a 41.00% reduction in total API cost for the evaluated workload.
+
+### **9.3.3 CHG-03: Concurrency and Audio I/O Architecture**
+
+The initial serialized processing approach was replaced by a bounded JobManager and WhisperPool architecture.
+
+Temporary WAV-file processing was replaced with in-memory FFmpeg pipes.
+
+The engineering change reduced reliance on serialized processing and temporary audio-file I/O while establishing bounded concurrent scheduling.
+
+### **9.3.4 CHG-04: Speech Synthesis Dependency Update**
+
+The Edge TTS dependency was upgraded during integration to address HTTP 403 authentication errors encountered during earlier speech synthesis execution.
+
+The change enabled successful integration of the speech synthesis component within the current processing pipeline.
+
+**Table 9.3: Engineering Change Register**
+
+| Change ID | Stage               | What Changed                                                                                                                   | Reason and Empirical Evidence                                                                           |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| CHG-01    | Current proceedings | Acoustic boundary reconciliation deferred; stream isolation and chronological ordering implemented first.                      | Established metadata lineage and concurrency behaviour before introducing stateful cross-chunk buffers. |
+| CHG-02    | Current proceedings | Nex-N2.5-Pro replaced by GPT-4o-mini.                                                                                          | 73.39% lower mean latency and 41.00% lower API cost in the evaluated four-language benchmark.           |
+| CHG-03    | Current proceedings | Global serialized processing and temporary WAV-file workflow replaced with JobManager, WhisperPool and in-memory FFmpeg pipes. | Established concurrent processing and reduced unnecessary temporary audio-file I/O.                     |
+| CHG-04    | Current proceedings | Edge TTS library upgraded.                                                                                                     | Addressed HTTP 403 authentication errors encountered during TTS integration.                            |
+
+## **9.4 Evidence, Release, Configuration Management and Reproducibility Status**
+
+The implementation and evaluation were supported by the project's source code, processing modules, structured trace logs, benchmark records, and concurrent load-test harness.
+
+The codebase contains the principal implementation modules required to reproduce the processing architecture within a configured runtime environment.
+
+### **9.4.1 Implementation Evidence**
+
+The implementation evidence includes the following artefacts:
+
+- `app.py` – Flask-SocketIO ingress, job creation and result routing.
+- `room.py` – RoomManager and room-level participant management.
+- `job_manager.py` – AudioJob scheduling and bounded job management.
+- `pipeline.py` – Audio decoding, ASR, translation and TTS integration.
+- `tracer.py` – Structured processing trace generation.
+- `index.html` – Browser audio capture and chronological transcript presentation.
+- `test_socket_load.py` – Concurrent virtual-user load testing.
+
+### **9.4.2 Performance and Verification Evidence**
+
+The performance and verification evidence includes:
+
+- Translation-model benchmark results.
+- Sequential pipeline latency measurements.
+- Concurrent load-test results.
+- Stage-level latency breakdown.
+- Test cases TC-01 through TC-05.
+- Queue expiration observations.
+- Processing trace records.
+
+### **9.4.3 Configuration and Reproducibility**
+
+The implementation uses defined runtime dependencies, model configuration, API credentials, processing parameters, and timeout settings.
+
+The current evidence establishes the implementation modules and measured processing behaviour.
+
+However, the final repository release tag, commit hash, complete dependency lockfile, deployment manifest, software bill of materials (SBOM), and finalized reproducible release package have not been established as documented evidence within this report.
+
+These artefacts should be finalized before the project's final submission and release closure.
+
+**Table 9.4: Evidence and Configuration Management Status**
+
+| Evidence Category           | Current Evidence                                     | Status                       |
+| --------------------------- | ---------------------------------------------------- | ---------------------------- |
+| Implementation source       | Core Python and frontend modules.                    | Available in implementation. |
+| Architecture decisions      | ADR-01 to ADR-05.                                    | Documented.                  |
+| Test records                | TC-01 to TC-05.                                      | Documented.                  |
+| Translation benchmarks      | Model comparison measurements.                       | Documented.                  |
+| Concurrent load results     | Four-user load test.                                 | Documented.                  |
+| Stage-level instrumentation | Tracing and stage measurements.                      | Documented.                  |
+| Repository release tag      | Final release tag not documented here.               | Pending confirmation.        |
+| Commit hash                 | Final submission commit not documented here.         | Pending confirmation.        |
+| Dependency lockfile         | Complete reproducible lockfile not established here. | Pending confirmation.        |
+| Deployment manifest         | Final deployment manifest not established here.      | Pending confirmation.        |
+| SBOM and licence inventory  | Formal inventory not documented here.                | Pending confirmation.        |
+| Final operational runbook   | Final release runbook not documented here.           | Pending confirmation.        |
+
+## **9.5 Team Organisation and Individual Contribution by Objective/Work Package**
+
+The project was executed collaboratively, with the team members contributing to architecture development, audio processing, model integration, concurrency, speech synthesis, testing, and performance evaluation.
+
+The individual contributions are mapped to the corresponding project objectives and engineering work packages.
+
+### **9.5.1 Koppolu Srinivas Charan – Team Lead**
+
+Objectives: O1, O2 and O4
+
+The team lead contributed to the system architecture, context-preserving metadata design, chronological transcript ordering, and concurrent processing implementation.
+
+Major contributions included:
+
+- Designing the room-level context and chunk metadata architecture.
+- Implementing chronological transcript sorting in the browser interface.
+- Contributing to the transition from serialized processing to the concurrent architecture.
+- Implementing and integrating the bounded JobManager worker pool.
+- Coordinating integration across the processing components.
+- Contributing to performance evaluation and the engineering change decisions.
+
+### **9.5.2 Maddipoti Raashmi Phanitya**
+
+Objectives: O2 and O3
+
+The team member contributed to audio-processing implementation, speech recognition integration, and multilingual translation.
+
+Major contributions included:
+
+- Implementing the in-memory FFmpeg PCM-processing pipeline.
+- Integrating the WhisperPool speech recognition architecture.
+- Contributing to Whisper model handling and audio-processing integration.
+- Developing context-preserving translation prompts.
+- Contributing to translation model benchmarking and integration.
+
+### **9.5.3 Yarlagadda Bhavana**
+
+Objectives: O1, O3 and O5
+
+The team member contributed to speech synthesis integration, communication routing, and concurrent workload evaluation.
+
+Major contributions included:
+
+- Implementing concurrent Microsoft Edge TTS synthesis.
+- Integrating language-specific synthesis failure isolation.
+- Contributing to Socket.IO room-level routing.
+- Developing the concurrent virtual-user load-test harness.
+- Contributing to stage-level latency analysis and performance evaluation.
+
+**Table 9.5: Individual Team Contribution Matrix**
+
+| Team Member                | Objectives | Major Work Packages                                                                                                                 |
+| -------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Koppolu Srinivas Charan    | O1, O2, O4 | Architecture, context metadata, chronological UI sorting, concurrent processing transition, JobManager worker pool and integration. |
+| Maddipoti Raashmi Phanitya | O2, O3     | FFmpeg PCM pipeline, WhisperPool, context-preserving translation prompts, model integration and benchmarking.                       |
+| Yarlagadda Bhavana         | O1, O3, O5 | Concurrent Edge TTS, language failure isolation, Socket.IO routing, load-test harness and stage-level latency analysis.             |
+
+The contribution mapping reflects the documented technical responsibilities of the team members. Individual contribution percentages, commit-level evidence, guide verification, and work-package evidence IDs should be included only when supported by the actual project records.
+
+## **9.6 Professional, Ethical, Safety, Legal, Licence and AI/Tool-Use Responsibilities**
+
+The project integrates open-source software, locally executed speech recognition, and external AI services. Its development and deployment therefore involve technical, ethical, privacy, security, licensing, and responsible AI considerations.
+
+### **9.6.1 Data Privacy and Audio Handling**
+
+The system processes participant microphone audio and associated metadata, including participant identifiers, room information, chunk sequence numbers, timestamps, and translation results.
+
+The system's architecture is intended to limit unnecessary audio-file persistence by processing audio through in-memory FFmpeg pipes.
+
+However, the processing workflow includes external translation and speech synthesis services. Appropriate disclosure of external data processing, privacy policies, consent requirements, and service terms is necessary before production use.
+
+### **9.6.2 Responsible AI Usage**
+
+The system uses AI-based speech recognition and translation to support multilingual communication.
+
+AI-generated transcripts and translations may contain errors due to accent variation, audio noise, speech ambiguity, linguistic context, and model limitations.
+
+The system should not be treated as a guaranteed source of accurate interpretation in legal, medical, emergency, or other high-consequence communication scenarios without appropriate human oversight.
+
+### **9.6.3 Security and Secret Management**
+
+The implementation uses environment-based API credential configuration.
+
+The project incorporates payload limits, timeout controls, bounded scheduling, and fault isolation as engineering safeguards.
+
+These safeguards do not replace a formal security audit, production-grade authentication and authorization controls, or a comprehensive threat assessment.
+
+### **9.6.4 Software Licensing and Third-Party Dependencies**
+
+The project uses software and services including Flask, Flask-SocketIO, FFmpeg, NumPy, Whisper.cpp, pywhispercpp, OpenRouter, GPT-4o-mini, and Edge TTS.
+
+The licences, service terms, model terms, distribution requirements, and applicable restrictions associated with these components must be reviewed before redistribution or production deployment.
+
+A complete verified software licence inventory has not been documented as a finalized artefact within the current report.
+
+### **9.6.5 Academic Integrity and AI/Tool Use**
+
+The project report distinguishes implemented features, measured results, estimated performance improvements, and planned engineering activities.
+
+AI-assisted writing, coding, research, analysis, and development tools used during project execution should be disclosed in accordance with the university's academic integrity and responsible AI-use requirements.
+
+The team remains responsible for verifying the correctness of technical claims, test results, citations, code, and report content.
+
+## **9.7 Dissemination, Intellectual Property and External Engagement**
+
+The current report documents the technical implementation, architecture, benchmarking, verification, and evaluation of the project.
+
+Formal publication, patent filing, external commercial deployment, intellectual property registration, and independently documented stakeholder engagement have not been established as completed activities in the current evidence.
+
+Any future publication, external dissemination, commercialization, or intellectual property activity should be supported by the relevant institutional approvals and documentation.
+

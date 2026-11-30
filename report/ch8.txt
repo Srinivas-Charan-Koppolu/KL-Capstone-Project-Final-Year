@@ -1,0 +1,240 @@
+# **CHAPTER 8**
+
+# **OUTCOMES, IMPACT, SUSTAINABILITY AND FEASIBILITY**
+
+## **8.1 Planned vs. Achieved Technical Outcomes**
+
+The project was initiated with five objectives covering room architecture, audio processing, multilingual translation, overlap reconciliation and queue management, and multi-speaker performance validation.
+
+The current implementation has completed the core architecture, isolated audio processing, context-preserving translation, concurrent speech synthesis, chronological ordering, and initial concurrent testing.
+
+The objectives related to acoustic overlap reconciliation and larger-scale latency and scalability validation remain partially completed.
+
+### **8.1.1 Context and Chronological Ordering**
+
+The project implemented a metadata-based mechanism to preserve chunk identity and chronological order during concurrent processing.
+
+The browser client uses capture timestamps and chunk sequence information to sort transcript cards.
+
+The implementation demonstrated that transcript results can be presented chronologically even when processing completes out of order.
+
+Outcome: Achieved.
+
+### **8.1.2 Concurrent Multilingual Processing**
+
+The project implemented a bounded JobManager, pooled Whisper speech recognition resources, context-preserving translation, and concurrent speech synthesis.
+
+The system supports room-level target-language deduplication and concurrent translation and synthesis processing.
+
+The four-language TTS evaluation demonstrated concurrent synthesis with a measured stage latency of 988.54 ms in the concurrent stage breakdown.
+
+Outcome: Core implementation achieved.
+
+### **8.1.3 Backend Latency Optimization**
+
+The project established sequential and concurrent latency baselines and identified processing bottlenecks.
+
+The sequential evaluation demonstrated a server pipeline latency reduction of approximately 19.94%.
+
+The concurrent workload demonstrated a mean client latency of 7,174 ms, which remains above the intended 2,000 ms target.
+
+The estimated reduction to 5,596 ms following logging optimization has not yet been validated through reproducible testing.
+
+Outcome: Baseline achieved; target pending.
+
+### **8.1.4 Acoustic Overlap Reconciliation**
+
+The project architecture is designed to support future reconciliation of adjacent audio chunks.
+
+The current implementation maintains per-speaker stream isolation and chronological chunk metadata. However, acoustic overlap reconciliation across consecutive chunks has not yet been implemented.
+
+Outcome: Partially completed; reconciliation implementation pending.
+
+### **8.1.5 Multi-Speaker Scalability Validation**
+
+The project established a four-user concurrent processing baseline.
+
+The evaluation demonstrated an 87.5% completion rate under the tested workload. Larger-scale validation involving eight, twelve, and sixteen concurrent users remains planned.
+
+Outcome: Baseline achieved; extended validation pending.
+
+**Table 8.1: Planned vs. Achieved Outcomes and Next Proceedings Plan**
+
+| Dimension                          | Target So Far                                                                          | Achieved / Demonstrated                                                          | Variance and Next Proceedings                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Context and chronological ordering | Preserve speaker/chunk identity and sort out-of-order completions.                     | Metadata contract and client-side timestamp/chunk-number sorting demonstrated.   | Completed.                                               |
+| Concurrent multilingual processing | Eliminate global locking, perform shared multilingual translation and parallelize TTS. | JobManager, WhisperPool and concurrent TTS implemented.                          | Core implementation completed.                           |
+| Backend latency                    | Establish concurrent baseline and identify bottlenecks toward the 2,000 ms target.     | Sequential latency improved; four-user baseline measured at 7,174 ms.            | GPU/multi-instance ASR and further optimization planned. |
+| Overlap reconciliation             | Reconcile acoustic boundaries across consecutive chunks.                               | Per-speaker stream isolation completed; boundary reconciliation not implemented. | Sliding-window boundary reconciler planned.              |
+| Multi-speaker scalability          | Validate performance under increasing participant load.                                | Four-user concurrent baseline completed.                                         | Eight-, twelve- and sixteen-user validation planned.     |
+
+## **8.2 Techno-Economic Feasibility and Sustainability**
+
+### **8.2.1 Translation API Cost Feasibility**
+
+The project evaluated the cost of multilingual translation using GPT-4o-mini.
+
+The measured API cost was approximately USD 0.00007697 per four-language translation request, according to the project's cost calculation.
+
+For one hour of continuous speech, assuming approximately two-second audio chunks, the workload consists of approximately 1,800 chunks.
+
+The estimated translation API cost for one hour of continuous speech, producing four-language translations for each chunk, is approximately USD 0.139.
+
+This estimate is based on the documented API cost calculation and assumes the same workload and pricing basis used during the evaluation.
+
+The estimate concerns translation API cost only and does not include all operational expenses, such as hosting, networking, speech synthesis charges if applicable, maintenance, deployment, or additional infrastructure.
+
+### **8.2.2 Shared Translation for Multiple Participants**
+
+The RoomManager deduplicates target languages within a room.
+
+When multiple participants request the same target language, the system can derive a shared unique target-language set for processing rather than independently generating duplicate translation outputs for every participant requesting the same language.
+
+This architecture supports efficient one-to-many multilingual processing and reduces unnecessary repeated translation work for shared language requirements.
+
+### **8.2.3 Infrastructure and Computational Feasibility**
+
+The system uses Whisper.cpp for local speech recognition and external API-based translation.
+
+The current implementation executes Whisper base on CPU. The architecture does not require a dedicated local GPU-based large language model for translation.
+
+This approach reduces the need to provision a dedicated local translation-model GPU for the evaluated architecture. However, CPU-based speech recognition remains a significant contributor to the observed latency.
+
+Further ASR acceleration and deployment optimization are required to improve performance at larger workloads.
+
+### **8.2.4 Sustainability Considerations**
+
+The architecture combines lightweight local speech recognition with shared cloud-based multilingual translation and concurrent speech synthesis.
+
+The use of shared language processing, bounded scheduling, and in-memory audio decoding supports efficient resource utilization within the implemented system.
+
+The approach avoids unnecessary duplication of translation work for participants requesting the same target language and removes temporary audio-file processing from the implemented pipeline.
+
+These architectural choices provide potential resource-efficiency benefits, although formal energy consumption, carbon footprint, and comparative environmental measurements have not been conducted.
+
+## **8.3 Social Impact and Intended Beneficiaries**
+
+The project is intended to support multilingual communication in environments where participants may not share the same spoken language.
+
+The system provides a mechanism for converting spoken English into translated text and synthesized speech for participants requesting different target languages.
+
+### **8.3.1 Multilingual Educational Accessibility**
+
+The system is intended to support multilingual classrooms and technical learning environments in which students may benefit from translated explanations and speech output.
+
+By supporting regional languages such as Telugu, Hindi, Tamil, Kannada, and Malayalam, the system aims to reduce language-related barriers to understanding spoken educational content.
+
+### **8.3.2 Inclusive Communication**
+
+The system aims to improve communication accessibility in multilingual meetings, team discussions, and conference calls.
+
+The translated text and speech output can potentially help participants follow spoken communication in their preferred target language.
+
+### **8.3.3 Intended Beneficiaries**
+
+The intended beneficiary groups include:
+
+- Students participating in multilingual educational environments.
+- Participants in multilingual team meetings.
+- Individuals attending conference calls conducted in unfamiliar languages.
+- Educational institutions exploring language-accessibility tools.
+- Organizations conducting multilingual communication activities.
+
+These are intended use cases and potential beneficiaries. Formal stakeholder studies or measured real-world impact assessments have not yet been conducted.
+
+## **8.4 Sustainable Development Goal Alignment**
+
+The project aligns with selected United Nations Sustainable Development Goals through its intended application in multilingual communication and educational accessibility.
+
+### **8.4.1 SDG 9 – Industry, Innovation and Infrastructure**
+
+[Sustainabililty](https://images.openai.com/static-rsc-4/eeqXyFFrsBtOlBLLVEYs09GEKUvVPIvpLbAVTXewCbnnAzy-cYpzBZa8rZgsIuU4ODiJ0osgu638szQZsLAMRs-Z8CBnLOee897kfiQdKSmfJItN-jrgAmWKahiY6STeIobLNevq9R_8m2EhSG-uqu-Zn_2l5WJhn2rwmdryW44?purpose=inline)
+
+**SDG 9 – Target 9.c**
+
+Affordable access to information and communication technology.
+
+The project supports the broader objective of improving access to communication technologies through an architecture that combines open-source speech recognition, cloud-based translation, and browser-based audio communication.
+
+The use of shared translation processing and a modular architecture provides a potential pathway for developing accessible multilingual communication tools.
+
+### **8.4.2 SDG 4 – Quality Education**
+
+[ZNotes - For Students. By Students.](https://images.openai.com/static-rsc-4/bRQwGAhVlcn-nt4qzTyxjb2ETR-bCYgqeuWzwazsJya0ayv44grOavwxm2IxS25G48csvAc4sBMFs-7lQKnQXz3gRdQvOmX9z-CTaUmWy6zX0fkBeJG3M5szGNN-ciAlMIM1HZsgZLlsXJHtQNF1MqY2NTniRc5k-gB-ohY1jgI?purpose=inline)
+
+**SDG 4 – Target 4.3**
+
+Inclusive access to education and learning opportunities.
+
+The project aims to support multilingual learning environments by translating spoken educational content into different target languages.
+
+The intended application is to improve access to spoken explanations and discussions for students who may experience language barriers.
+
+The alignment with these SDGs reflects the project's intended contribution rather than a formally measured social-impact outcome.
+
+## **8.5 Technical Feasibility**
+
+The project demonstrates the feasibility of integrating existing speech recognition, translation, and speech synthesis technologies into a concurrent multilingual communication pipeline.
+
+The implemented system combines:
+
+- Browser-based audio capture.
+- Real-time Socket.IO communication.
+- Room-level participant and language management.
+- Bounded concurrent job scheduling.
+- In-memory audio decoding.
+- Local Whisper speech recognition.
+- API-based multilingual translation.
+- Concurrent speech synthesis.
+- Chronological transcript presentation.
+
+The experimental results demonstrate the feasibility of implementing the core processing workflow and evaluating its behaviour under controlled sequential and concurrent workloads.
+
+The current four-user concurrent baseline also demonstrates the need for further performance optimization before the system can meet the intended latency and scalability targets.
+
+## **8.6 Operational Feasibility**
+
+The system is implemented using a browser-based interface and a Python backend.
+
+The frontend enables participants to register, select a target language, capture microphone audio, and receive translated output.
+
+The backend manages room-level routing, concurrent processing, speech recognition, translation, and speech synthesis.
+
+The operational requirements include:
+
+- A compatible browser.
+- Microphone permissions.
+- Network connectivity.
+- Backend availability.
+- Local Whisper model availability.
+- OpenRouter API availability.
+- Speech synthesis service availability.
+
+The system can be operated within a development environment using the documented runtime dependencies. However, production deployment readiness requires additional security, reliability, scalability, and operational testing.
+
+## **8.7 Risk, Sustainability and Future Feasibility Considerations**
+
+The project's current architecture provides a foundation for future development, but additional work is required to address the remaining engineering risks.
+
+**Table 8.2: Feasibility Risks and Mitigation Strategies**
+
+| Risk                         | Potential Impact                                          | Proposed Mitigation                                                               |
+| ---------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| CPU-based ASR latency        | Increased processing delay under concurrent workloads.    | Evaluate GPU acceleration, multi-instance ASR and optimized model configurations. |
+| Queue congestion             | Expiration of audio chunks under sustained workload.      | Tune scheduling, resource allocation and workload handling.                       |
+| External API variability     | Translation latency and availability may vary.            | Evaluate resilience, timeout handling and suitable fallback strategies.           |
+| Acoustic boundary errors     | Split or repeated words across consecutive chunks.        | Implement sliding-window overlap reconciliation.                                  |
+| Larger participant workloads | Increased queue waiting and resource contention.          | Conduct 8-, 12- and 16-user scalability testing.                                  |
+| API operational cost         | Costs increase with sustained workloads.                  | Monitor usage, evaluate model efficiency and optimize shared processing.          |
+| Security and privacy         | Potential exposure of audio, metadata or API credentials. | Conduct formal security assessment and strengthen operational controls.           |
+| Service availability         | Processing interruptions due to external dependencies.    | Evaluate recovery mechanisms, service resilience and operational monitoring.      |
+
+## **8.8 Overall Outcomes and Feasibility Summary**
+
+The project has delivered a working concurrent multilingual transcription and translation backend that integrates browser-based audio capture, isolated participant streams, chronological chunk ordering, bounded job scheduling, Whisper speech recognition, multilingual translation, and concurrent speech synthesis.
+
+The evaluation demonstrated improved translation latency and API cost through the selection of GPT-4o-mini, improved sequential pipeline latency, and successful processing of a four-user concurrent workload with an 87.5% completion rate.
+
+The system establishes a technically feasible foundation for multilingual communication applications. However, the intended latency target, extended multi-speaker scalability, acoustic overlap reconciliation, comprehensive multilingual quality evaluation, and formal operational validation remain future engineering activities.
+
+The project therefore demonstrates the core technical implementation and its current feasibility while identifying the work required to progress toward a more reliable and scalable multilingual communication system.

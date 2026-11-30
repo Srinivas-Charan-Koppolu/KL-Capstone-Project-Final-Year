@@ -1,0 +1,19 @@
+## REFERENCES
+
+[1] Seamless Communication et al., “SeamlessM4T—Massively Multilingual & Multimodal Machine Translation,” *arXiv preprint arXiv:2308.11596*, 2023. [Online]. Available: https://arxiv.org/abs/2308.11596
+
+[2] S. Zhang, Q. Fang, S. Guo, Z. Ma, M. Zhang, and Y. Feng, “StreamSpeech: Simultaneous Speech-to-Speech Translation with Multi-task Learning,” in *Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)*, Bangkok, Thailand, 2024, pp. 8964–8986, doi: 10.18653/v1/2024.acl-long.485. [Online]. Available: https://aclanthology.org/2024.acl-long.485/
+
+[3] A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, “Robust Speech Recognition via Large-Scale Weak Supervision,” in *Proceedings of the 40th International Conference on Machine Learning*, vol. 202, *Proceedings of Machine Learning Research*, 2023, pp. 28492–28518. [Online]. Available: https://proceedings.mlr.press/v202/radford23a.html
+
+[4] R. Rei, C. Stewart, A. C. Farinha, and A. Lavie, “COMET: A Neural Framework for MT Evaluation,” in *Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)*, 2020, pp. 2685–2702, doi: 10.18653/v1/2020.emnlp-main.213. [Online]. Available: https://aclanthology.org/2020.emnlp-main.213/
+
+[5] T. Glushkova, C. Zerva, and A. F. T. Martins, “BLEU Meets COMET: Combining Lexical and Neural Metrics Towards Robust Machine Translation Evaluation,” in *Proceedings of the 24th Annual Conference of the European Association for Machine Translation*, Tampere, Finland, 2023, pp. 47–58. [Online]. Available: https://aclanthology.org/2023.eamt-1.6/
+
+[6] Flask-SocketIO, “Getting Started,” *Flask-SocketIO Documentation*. [Online]. Available: https://flask-socketio.readthedocs.io/en/stable/getting_started.html. Accessed: Oct. 12, 2026.
+
+[7] OpenRouter, “Create a Chat Completion,” *OpenRouter API Documentation*. [Online]. Available: https://openrouter.ai/docs/api/api-reference/chat/send-chat-completion-request. Accessed: Oct. 12, 2026.
+
+[8] rany2, “edge-tts: Use Microsoft Edge’s Online Text-to-Speech Service from Python,” *GitHub Repository*. [Online]. Available: https://github.com/rany2/edge-tts. Accessed: Oct. 12, 2026.
+
+[9] G. Gerganov and contributors, “whisper.cpp: Port of OpenAI’s Whisper Model in C/C++,” *GitHub Repository*. [Online]. Available: https://github.com/ggml-org/whisper.cpp. Accessed: Oct. 12, 2026.

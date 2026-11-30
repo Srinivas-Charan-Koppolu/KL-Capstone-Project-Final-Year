@@ -1,0 +1,66 @@
+## IV. PROPOSED METHODOLOGY
+
+### A. Evaluation Approach
+
+This study adopts an implementation-based experimental approach to characterize the latency of a cascaded multilingual speech-to-speech translation pipeline. The evaluation focuses on the translation-model response time, the behavior of multi-target translation workloads, and the timing distribution of a complete server-side pipeline execution. The objective is to identify measurable latency differences and potential bottlenecks rather than to claim a comprehensive evaluation of translation quality, simultaneous translation performance, or production-scale concurrency.
+
+Three experiments were conducted. The first compared two hosted translation models across four target languages using a single fixed input sentence. The second examined a multi-target workload involving Telugu, Hindi, and Tamil over three recorded runs. The third collected stage-level timings for one complete server-side execution using Telugu as the target language. Because these experiments use different workloads and measurement boundaries, their results are analyzed independently.
+
+### B. Single-Target Translation Experiment
+
+The first experiment compared `nex-agi/nex-n2.5-pro` and `openai/gpt-4o-mini` through the hosted-model translation interface. Both models were evaluated using the same English input: “Hello everyone. Welcome to our meeting.” The target languages were Telugu, Hindi, Tamil, and Malayalam.
+
+For each model–language combination, the elapsed translation-request time was recorded in milliseconds. One observation was available for each combination. Consequently, this experiment provides a preliminary descriptive comparison rather than a statistically conclusive benchmark. The measured interval represents the translation request's recorded completion time; it does not represent the complete audio-to-audio pipeline latency.
+
+### C. Multi-Target Translation Experiment
+
+The second experiment evaluated a workload in which translations were requested for three target languages: Telugu, Hindi, and Tamil. The workload was executed three times for each of the two translation models. The recorded duration for each run was used to calculate the arithmetic mean and median for the model's three observations.
+
+This experiment was designed to characterize the observed completion time of the multi-target workload. Its measurements should not be interpreted as the latency of a single-language request or as proof of linear scaling with the number of target languages. The multi-target workload is reported separately from the single-target experiment because the requested outputs and execution conditions differ.
+
+### D. End-to-End Server-Side Pipeline Measurement
+
+The third experiment recorded timing information from one server-side execution of the complete processing pipeline. The measured stages included audio conversion, Whisper.cpp transcription, the hosted translation request, response decoding, translation parsing and validation, text-to-speech generation, and the overall pipeline duration.
+
+The recorded trace used Telugu as the target language and the `nex-agi/nex-n2.5-pro` translation model. It provides an illustrative view of the relative duration of pipeline stages in one execution. Since only one complete-pipeline observation was available, it is used to identify a potential bottleneck for further investigation, not to estimate typical or worst-case latency.
+
+The measurement boundary begins within the server-side processing path and ends when the pipeline reports completion. It does not include a separately measured interval from physical microphone capture to audio playback in the recipient's browser. Accordingly, the reported pipeline duration is not treated as a measurement of user-perceived end-to-end communication delay.
+
+### E. Latency Metrics
+
+Let (L_b) denote the recorded latency of the baseline model and (L_c) the latency of the comparison model. The percentage latency reduction is calculated as:
+
+[\
+\text{Latency Reduction (%)} =\
+\frac{L_b-L_c}{L_b}\times100\
+]
+
+The speedup ratio is calculated as:
+
+[\
+\text{Speedup}=\frac{L_b}{L_c}\
+]
+
+For the multi-target experiment, the arithmetic mean of (n) recorded runs is:
+
+[\
+\bar{L}=\frac{1}{n}\sum\_{i=1}^{n}L_i\
+]
+
+The median is also reported for the three-run multi-target experiment to provide a measure less affected by an unusually high or low observation. These metrics describe the recorded execution times; they do not establish statistical significance or performance under a broader population of workloads.
+
+### F. Scope and Limitations of the Method
+
+The experiments provide an initial characterization of a working prototype under the tested conditions. The single-target comparison has one observation per model–language combination, the multi-target experiment has three observations per model, and the complete server-side pipeline trace has one observation. Repeated trials across controlled environments, additional input lengths, more target languages, and concurrent participants are outside the present measurement scope.
+
+The study also does not include a formal human evaluation or an established automatic metric for translation quality. Example translations may illustrate output behavior, but they cannot establish general semantic equivalence or superiority. These limitations are considered when interpreting the results and defining future experiments.
+
+## What this section establishes
+
+- Single-target comparison: two models across four languages, one observation per combination.
+- Multi-target workload: Telugu, Hindi, and Tamil, with three runs per model.
+- Full pipeline: one server-side Telugu execution, with stage-level timing.
+- Measurement boundary: server-side completion is not the same as microphone-to-playback latency.
+- Evidence strength: preliminary characterization, not statistical proof.
+
+References: This section uses your own experimental procedure and measured data, so it does not require additional references. Keep the existing numbered references [1]–[9] unchanged.

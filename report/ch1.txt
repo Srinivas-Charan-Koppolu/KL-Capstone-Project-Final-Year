@@ -1,0 +1,188 @@
+# **CHAPTER 1**
+
+# **PROJECT CONTEXT, PROBLEM DEFINITION AND OBJECTIVES**
+
+## **1.1 Project Context**
+
+The project, titled **“Context-Preserving Multilingual Call Transcription with Overlap Reconciliation,”** focuses on developing a concurrent multilingual speech transcription and translation system designed for real-time communication environments. The system aims to convert spoken English audio from multiple participants into textual transcripts, translate the transcripts into the preferred languages of listeners, and deliver synthesized speech while preserving speaker identity, conversational context, and chronological order.
+
+In conventional speech-processing pipelines, audio is typically divided into smaller chunks for transcription and translation. Although chunk-based processing supports real-time operation, it introduces challenges such as loss of contextual information, out-of-order processing results, repeated or split words at chunk boundaries, and increased processing delays when multiple participants are handled sequentially.
+
+The proposed system addresses these engineering challenges through a concurrent processing architecture. It captures audio in approximately two-second chunks, associates each chunk with metadata, independently processes speaker audio streams, and uses a bounded worker-based processing pipeline. The system integrates speech recognition, multilingual translation, and speech synthesis to provide a unified call-transcription and translation experience.
+
+The project is developed under Cluster A – Software Systems Engineering, with an emphasis on architectural design, system integration, concurrency, performance evaluation, reliability, and evidence-based engineering decisions.
+
+## **1.2 Problem Definition**
+
+Real-time multilingual communication requires systems that can accurately capture spoken information, preserve the meaning and context of conversations, and deliver translated content to participants with minimal delay. In multi-participant communication environments, speech-processing systems must handle concurrent audio streams, maintain the chronological sequence of conversation, and generate translations and synthesized speech for multiple languages.
+
+Traditional sequential processing approaches may introduce considerable delays when each audio chunk is processed independently through speech recognition, translation, and speech synthesis. In addition, concurrent processing may cause results to arrive in a different order from the original speech sequence. Without proper metadata-based ordering, the conversation displayed to listeners may become inconsistent.
+
+Chunk-based transcription also introduces boundary-related problems. Words may be split across adjacent audio chunks, resulting in incomplete or repeated transcription. These issues can affect translation quality and the continuity of synthesized speech. Processing audio streams without appropriate speaker isolation can further compromise attribution and transcription consistency.
+
+Therefore, the problem addressed by this project is the engineering of a concurrent, context-preserving multilingual call-transcription and speech-translation system that maintains speaker-specific audio isolation, conversational context, and chronological ordering while reducing processing delays and supporting multiple target languages. The system also establishes a foundation for future implementation of acoustic overlap reconciliation between consecutive audio chunks and broader scalability validation.
+
+## **1.3 Stakeholders, Beneficiaries and Operating Context**
+
+The proposed system is intended for communication environments where participants may require speech information in different languages. The principal stakeholders and beneficiaries are described below.
+
+**Call Speakers:** Individuals participating in a communication session who provide spoken audio through their browser microphone. Their speech is captured and processed in independent audio chunks.
+
+**Call Listeners:** Participants who receive translated text and synthesized audio in their preferred languages. The system derives the unique target languages required by active room participants and processes the translations accordingly.
+
+**Educational Institutions and Learners:** Multilingual educational environments may benefit from speech transcription and translation, particularly where lectures, discussions, or collaborative sessions are conducted in languages that may not be equally accessible to all participants.
+
+**Collaborative Teams and Conference Participants:** Teams operating across language boundaries may use translated transcripts and synthesized speech to improve accessibility and communication.
+
+**External Processing Services:** The system integrates external services for multilingual translation and speech synthesis, including OpenRouter-based language model inference and Microsoft Edge Text-to-Speech services.
+
+The system operates in a browser-based communication environment supported by a Python backend. Participants join a room, register their names and preferred target languages, and transmit microphone audio for processing. The backend performs transcription, translation, and speech synthesis before routing the generated content to the relevant room participants.
+
+## **1.4 Problem Statement, Project Mandate and Final Goal**
+
+### **Problem Statement**
+
+Existing chunk-based speech transcription and translation pipelines face challenges in maintaining chronological conversation order, preserving speaker-specific audio information, and delivering multilingual results with low latency during concurrent communication. Sequential processing can introduce substantial waiting delays, while parallel processing without appropriate ordering and context mechanisms can produce inconsistent transcript presentation. Furthermore, speech segments split across adjacent audio chunks may result in repeated or incomplete words.
+
+### **Project Mandate**
+
+The project mandate is to engineer an integrated, concurrent multilingual call-transcription and speech-translation system that preserves speaker identity, conversational context, and chronological ordering while processing speech chunks efficiently and delivering translated text and synthesized audio to participants in their preferred languages.
+
+### **Final Project Goal**
+
+The final goal of the project is to develop and validate a context-preserving multilingual call-transcription system that integrates isolated speaker audio processing, concurrent execution, multilingual translation, chronological reconciliation, concurrent speech synthesis, and cross-chunk acoustic overlap reconciliation to improve the continuity, efficiency, and accessibility of real-time communication.
+
+## **1.5 Project Scope, Assumptions, Constraints and Dependencies**
+
+### **1.5.1 Scope of the Project**
+
+The scope of the project includes the development and integration of the following components:
+
+- Browser-based participant registration and microphone audio capture.
+- Room-based communication and participant management.
+- Audio chunking and metadata-based tracking.
+- Concurrent processing of audio chunks using a bounded worker pool.
+- In-memory audio decoding using FFmpeg.
+- Speaker-isolated speech recognition using Whisper.cpp through pywhispercpp.
+- Context-preserving multilingual translation using an OpenRouter-hosted language model.
+- Concurrent speech synthesis using Microsoft Edge TTS.
+- Chronological ordering of transcript results using captured timestamps and chunk sequence information.
+- Bounded queue management and stale audio chunk expiration.
+- Stage-wise latency instrumentation and concurrent load testing.
+- Evaluation of translation model performance and system processing delays.
+
+The system currently supports eleven target language codes: English (en), Telugu (te), Hindi (hi), Tamil (ta), Kannada (kn), Malayalam (ml), French (fr), Spanish (es), German (de), Japanese (ja), and Chinese (zh).
+
+### **1.5.2 Out-of-Scope Components**
+
+The following components are not fully implemented or validated in the current system:
+
+- Acoustic overlap reconciliation across consecutive audio chunk boundaries.
+- Full-scale validation involving eight to sixteen concurrent participants.
+- Demonstrated achievement of the end-to-end latency target below 2,000 milliseconds.
+- GPU-accelerated ASR deployment and performance validation.
+- Formal usability studies with external participants.
+- Production-grade deployment and large-scale operational validation.
+
+These components are identified as subsequent development and validation activities.
+
+### **1.5.3 Assumptions**
+
+The system operates under the following assumptions:
+
+- Participants provide audio through compatible browser microphone interfaces.
+- The input speech is primarily English for the current transcription pipeline.
+- Participants register their preferred target languages before or during room participation.
+- The backend environment has access to FFmpeg and the required Python dependencies.
+- External translation and speech-synthesis services are accessible through their respective APIs.
+- Network connectivity is available for the external language model and speech synthesis services.
+
+### **1.5.4 Constraints**
+
+The project is subject to the following engineering constraints:
+
+- CPU-based Whisper inference introduces significant processing latency.
+- External API response times influence end-to-end processing performance.
+- The system uses a bounded worker pool with four workers and a queue capacity of 32 jobs.
+- Audio chunks waiting longer than the configured six-second queue threshold are expired.
+- External translation and speech synthesis services have defined request timeouts.
+- Concurrent processing must preserve speaker isolation and chronological transcript ordering.
+- The system must manage partial failures in multilingual speech synthesis without interrupting the entire processing pipeline.
+
+### **1.5.5 Dependencies**
+
+The system depends on the following software components and services:
+
+- Python 3.10 or higher.
+- FFmpeg for audio decoding and conversion.
+- Whisper.cpp and pywhispercpp for speech recognition.
+- OpenRouter API for multilingual translation.
+- GPT-4o-mini as the selected translation model.
+- Microsoft Edge TTS through the `edge-tts` library.
+- Flask and Flask-SocketIO for backend communication.
+- Browser Web Audio APIs and Socket.IO for audio capture and data transmission.
+
+## **1.6 Project Objectives and Measurable Success Criteria**
+
+The project is organized around five engineering objectives, O1–O5, covering system architecture, speech recognition, translation and synthesis, overlap reconciliation, and performance validation.
+
+**Table 1.1: Project Objectives and Current Completion Status**
+
+| Objective ID | Objective                                                                             | Measurable Success Criterion                                                                                                                                   | Status                                         |
+| ------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| O1           | Design a context-preserving room architecture with chronological chunk ordering.      | Deduplicate room target languages and maintain chronological transcript presentation using captured timestamps and chunk sequence metadata.                    | Completed                                      |
+| O2           | Implement in-memory audio decoding and isolated per-speaker Whisper ASR.              | Avoid temporary WAV files during processing and prevent pre-ASR mixing of independent speaker audio streams.                                                   | Completed                                      |
+| O3           | Optimize context-preserving multilingual translation and concurrent speech synthesis. | Reduce translation latency against the selected baseline while preserving names, numbers and conversational meaning; synthesize target languages concurrently. | Completed                                      |
+| O4           | Implement cross-chunk acoustic overlap reconciliation and bounded queue backpressure. | Reconcile split or repeated boundary words across consecutive chunks and prevent unbounded queue growth under burst load.                                      | Partially completed                            |
+| O5           | Validate end-to-end latency and multi-speaker scalability.                            | Establish a four-user baseline and target processing latency below 2,000 ms with validation for eight to sixteen participants.                                 | Baseline completed; further validation pending |
+
+O1 was achieved through room management, metadata-based chronological sorting, and target-language deduplication. O2 was implemented through in-memory audio decoding and a thread-safe WhisperPool. O3 was achieved through model benchmarking, context-preserving translation and concurrent speech synthesis.
+
+For O4, bounded queue management and stale-job expiration have been implemented and tested. However, the acoustic overlap reconciliation logic for merging boundary words across consecutive chunks remains a future development activity.
+
+For O5, a four-user concurrent baseline has been established. Further scalability validation and performance improvements are required to reach the target processing latency and participant capacity.
+
+## **1.7 Intended Technical Outcome and Real-World Impact**
+
+The intended technical outcome of the project is an integrated multilingual speech-processing system capable of handling audio chunks concurrently while preserving speaker identity, chronological order, and conversational context. The system combines audio decoding, speech recognition, contextual translation, and concurrent speech synthesis through a modular architecture.
+
+The current implementation demonstrates the integration of these processing stages and establishes a measurable baseline for performance and reliability evaluation. It also provides a foundation for further improvements in acoustic overlap reconciliation, processing acceleration, and multi-user scalability.
+
+The intended real-world impact includes improving accessibility to multilingual communication in educational environments, collaborative discussions, and conference-based interactions. By enabling spoken English content to be transcribed, translated, and synthesized in regional and international languages, the system aims to reduce language barriers and improve the accessibility of spoken information.
+
+These impacts represent intended application areas and potential benefits. Formal stakeholder evaluation and large-scale real-world impact validation remain future activities.
+
+## **1.8 Sustainable Development Goal Alignment**
+
+The project aligns primarily with **United Nations Sustainable Development Goal 9 – Industry, Innovation and Infrastructure**, particularly Target 9.c, which focuses on improving access to information and communication technology.
+
+The project also supports **Sustainable Development Goal 4 – Quality Education**, particularly Target 4.3, which emphasizes inclusive access to education and learning opportunities.
+
+The multilingual transcription and translation system is intended to improve accessibility to spoken educational and collaborative content by enabling translation into Indian regional languages and other supported languages. The system's integration of transcription, translation, and speech synthesis may support more inclusive communication environments.
+
+The alignment is based on the system's intended technical capability and application context rather than a formally measured societal impact.
+
+## **1.9 Report Organisation**
+
+This report is organized into ten chapters.
+
+Chapter 1 presents the project context, problem definition, stakeholders, mandate, scope, objectives, constraints, intended outcomes, and Sustainable Development Goal alignment.
+
+Chapter 2 reviews relevant scientific literature, existing systems, engineering approaches, standards, and the research and engineering gap addressed by the project.
+
+Chapter 3 presents the requirements specification, functional requirements, quality attributes, interface requirements, security requirements, and acceptance criteria.
+
+Chapter 4 describes the system architecture, data design, interfaces, engineering decisions, and architectural rationale.
+
+Chapter 5 details the implementation, integration, software modules, runtime configuration, and deployment procedures.
+
+Chapter 6 presents the verification and validation strategy, functional testing, security controls, reliability mechanisms, and operational considerations.
+
+Chapter 7 evaluates system performance, translation benchmarks, processing latency, concurrent load-test results, and observed limitations.
+
+Chapter 8 discusses outcomes, impact, sustainability, feasibility, and the project's broader applicability.
+
+Chapter 9 describes project execution, review-gate progress, objective closure, and individual team contributions.
+
+Chapter 10 summarizes the project contributions, limitations, conclusions, and future development directions.
+

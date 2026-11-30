@@ -1,0 +1,628 @@
+# **CHAPTER 4**
+
+# **SYSTEM ARCHITECTURE, DATA DESIGN AND ENGINEERING DECISIONS**
+
+## **4.1 Alternative Architectures and Decision Criteria**
+
+The system architecture was designed to address the engineering requirements of concurrent multilingual communication, speaker isolation, chronological transcript presentation, contextual translation, and controlled processing latency.
+
+The architecture selection process considered the processing sequence, concurrency model, audio-processing approach, speech recognition execution strategy, translation integration, and speech synthesis mechanism.
+
+### **4.1.1 Sequential Processing Architecture**
+
+The initial baseline architecture processed incoming audio chunks through a sequential pipeline consisting of audio preprocessing, Whisper speech recognition, multilingual translation, and speech synthesis.
+
+In the baseline implementation, a global model lock was used to serialize processing operations. Although this approach simplified model access and execution coordination, it limited concurrent processing across participants and contributed to increased waiting time under multi-user workloads.
+
+The sequential architecture provided a functional foundation for the system but introduced performance limitations when multiple audio chunks required simultaneous processing.
+
+### **4.1.2 Concurrent Processing Architecture**
+
+The redesigned architecture introduced a bounded JobManager, a thread-safe WhisperPool, concurrent multilingual translation processing, and asynchronous speech synthesis.
+
+Incoming audio chunks are submitted as independent jobs with metadata snapshots identifying the required languages and recipients. The JobManager dispatches jobs across worker threads, while the WhisperPool manages access to pre-initialized speech recognition model instances.
+
+The translation component uses a structured multilingual request, and speech synthesis is executed concurrently across the required target languages.
+
+This architecture reduces serialization between audio-processing jobs and introduces mechanisms to manage queue capacity, stale jobs, and partial processing failures.
+
+### **4.1.3 Architecture Selection Criteria**
+
+The architecture was evaluated against the following engineering considerations:
+
+- Concurrency: Ability to process independent audio chunks without unnecessary serialization.
+- Context preservation: Ability to maintain speaker identity, timestamps, chunk sequence information, and conversational meaning.
+- Chronological fidelity: Ability to present transcript results in their original capture order.
+- Latency: Ability to reduce cumulative processing delays.
+- Resource control: Ability to bound pending jobs and manage stale audio.
+- Reliability: Ability to isolate failures within processing stages.
+- Modularity: Ability to independently develop, evaluate, and maintain processing components.
+- Cost: Ability to select translation models based on measured performance and API cost.
+
+The concurrent architecture was selected because it better addresses the system's multi-participant processing requirements while retaining the modularity of the cascaded speech-processing pipeline.
+
+## **4.2 System Context, External Systems and Trust Boundaries**
+
+The system is structured around a browser-based communication interface, a Flask-SocketIO backend, audio-processing components, AI-based processing services, and a multilingual result-delivery mechanism.
+
+Participants interact with the system through a browser. Audio chunks are captured, encoded, and transmitted to the backend. The backend coordinates processing and routes results to the relevant room participants.
+
+### **4.2.1 System Context**
+
+The primary system context consists of the following entities:
+
+**Browser Client:** Provides participant registration, microphone capture, audio chunk generation, Socket.IO communication, chronological transcript presentation, and synthesized audio playback.
+
+**Flask-SocketIO Backend:** Receives audio chunks, manages room-level processing, creates jobs, and routes processing results.
+
+**RoomManager:** Maintains participant records, room membership, required target languages, and recipient mappings.
+
+**JobManager:** Manages bounded job scheduling, worker execution, job expiration, and queue-related outcomes.
+
+**WhisperPool and ASR Pipeline:** Performs in-memory audio decoding and isolated speech recognition.
+
+**OpenRouter Translation Service:** Receives transcripts and generates contextual multilingual translation outputs.
+
+**Edge TTS Service:** Generates synthesized audio from translated text.
+
+**Tracing Component:** Records structured processing information to support performance analysis and operational debugging.
+
+[Space Reserved for System Context Diagram — Insert Diagram Showing Participants, Browser Client, Backend, Whisper, OpenRouter and Edge TTS]
+
+Figure 4.1: System Context and External Service Interaction Diagram
+
+### **4.2.2 Trust Boundaries**
+
+The system operates across multiple processing and communication boundaries.
+
+**Client-to-Backend Boundary:** Audio data and participant information are transmitted through Socket.IO. The backend validates and processes incoming payloads.
+
+**Backend-to-Translation-Service Boundary:** Transcripts are submitted to the external OpenRouter API for multilingual translation. API credentials are managed through environment-based configuration.
+
+**Backend-to-Speech-Synthesis Boundary:** Translated text is submitted to the Edge TTS service for audio generation.
+
+**Internal Processing Boundary:** Audio decoding, speech recognition, translation orchestration, synthesis coordination, and result routing are handled by the backend processing modules.
+
+These boundaries influence the system's input validation, secret management, timeout configuration, fault isolation, and data handling requirements.
+
+## **4.3 Container, Component and Service Architecture**
+
+The system follows a modular processing architecture in which individual components are responsible for distinct operations within the audio-transcription and translation workflow.
+
+### **4.3.1 Browser Client**
+
+The browser client is implemented using HTML5, CSS3, and JavaScript.
+
+Its responsibilities include:
+
+- Participant registration and target-language selection.
+- Microphone access through browser media APIs.
+- Audio capture and chunk generation.
+- PCM16 WAV encoding and Base64 transmission.
+- Socket.IO communication with the backend.
+- Receiving translated text and synthesized audio.
+- Chronological sorting of transcript cards.
+- Playback of generated MP3 audio.
+
+The browser captures audio through the Web Audio API using a ScriptProcessorNode configured with a buffer size of 4096. The captured audio is processed into approximately two-second mono PCM16 WAV chunks for transmission.
+
+### **4.3.2 Flask-SocketIO Application Layer**
+
+The Flask application serves as the backend entry point for communication and audio-processing requests.
+
+The `app.py` module is responsible for:
+
+- Handling Socket.IO connection and audio events.
+- Receiving and decoding Base64 audio payloads.
+- Identifying room and participant information.
+- Obtaining snapshots of target languages and recipients.
+- Constructing audio-processing jobs.
+- Submitting jobs to the JobManager.
+- Handling expired jobs and processing outcomes.
+- Routing translated results to relevant participants.
+
+The application coordinates the processing pipeline without directly serializing all audio-processing operations.
+
+### **4.3.3 RoomManager**
+
+The RoomManager component is implemented in `room.py`.
+
+Its responsibilities include:
+
+- Maintaining participant records using Socket.IO session identifiers.
+- Managing participant registration and room membership.
+- Identifying unique target languages required by the room.
+- Mapping target languages to relevant subscriber socket identifiers.
+- Supporting room-level routing of translated results.
+
+The RoomManager enables the system to avoid unnecessary duplicate processing of identical target languages for a communication room.
+
+### **4.3.4 Bounded JobManager**
+
+The JobManager is implemented in `job_manager.py`.
+
+It manages incoming audio-processing jobs using a bounded FIFO queue and worker threads.
+
+The component includes:
+
+- Immutable AudioJob objects.
+- Snapshot-based target-language and recipient information.
+- Four worker threads.
+- Queue capacity of 32 jobs.
+- Queue-wait measurement.
+- Stale-job expiration at a configured threshold of six seconds.
+- Queue overflow handling through QueueFullError.
+- Worker lifecycle management.
+- Job completion and expiration handling.
+
+The bounded queue limits pending job growth and provides a mechanism for managing processing overload.
+
+### **4.3.5 WhisperPool**
+
+The WhisperPool is implemented within `pipeline.py`.
+
+It manages pre-initialized WhisperModel instances using a thread-safe queue. This approach allows worker threads to use available model instances while preventing unsafe concurrent access to shared C++ model state.
+
+The pool also tracks ASR-related waiting time to support performance analysis.
+
+### **4.3.6 Audio Processing and Speech Recognition Pipeline**
+
+The audio-processing component performs decoding and transcription.
+
+Incoming WAV bytes are processed using FFmpeg through in-memory pipes. The audio is converted into mono, 16 kHz signed 16-bit PCM output and subsequently normalized into a NumPy float32 representation suitable for Whisper inference.
+
+The WhisperPool executes the speech recognition operation and produces the transcript associated with the original chunk metadata.
+
+The processing pipeline also filters unwanted transcription markers, such as blank-audio and non-speech markers, where applicable.
+
+### **4.3.7 Multilingual Translation Engine**
+
+The translation engine is implemented within `pipeline.py`.
+
+It uses OpenRouter to generate multilingual translation outputs from recognized transcripts. The system sends a structured JSON-mode request containing the transcript and the required target languages.
+
+The translation prompt is designed to preserve meaning, names, numbers, intent, and conversational tone. The translation component uses thread-local requests.Session instances and configured connection and read timeouts.
+
+### **4.3.8 Concurrent Speech Synthesis Engine**
+
+The speech synthesis engine uses Microsoft Edge TTS through the `edge-tts` library.
+
+The system executes synthesis tasks concurrently using asynchronous execution with `asyncio.gather`. Each target-language synthesis operation generates MP3 audio output.
+
+Individual language synthesis errors are isolated so that a failure associated with one language does not unnecessarily prevent successful synthesis for other languages.
+
+### **4.3.9 Tracing and Observability Component**
+
+The tracing component is implemented in `tracer.py`.
+
+It records structured timestamped processing information to support:
+
+- Queue-wait measurement.
+- Audio-conversion timing.
+- ASR waiting and transcription timing.
+- Translation timing.
+- Speech synthesis timing.
+- Processing status and error tracking.
+- Performance analysis during load testing.
+
+The tracing component supports the system's verification and performance evaluation activities.
+
+### **4.3.10 Component-to-Objective Mapping**
+
+**Table 4.1: Component Responsibilities and Objective Mapping**
+
+| Component / Module    | Objective | Responsibility                                                                                                           |
+| --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `app.py`              | O1, O4    | Socket.IO ingress, audio handling, AudioJob creation, result routing and expiration handling.                            |
+| `room.py`             | O1        | Participant management, target-language deduplication and recipient mapping.                                             |
+| `job_manager.py`      | O4        | Bounded FIFO scheduling, worker lifecycle, queue expiration and job outcomes.                                            |
+| `pipeline.py`         | O2, O3    | Audio decoding, WhisperPool, speech recognition, multilingual translation and concurrent TTS.                            |
+| `tracer.py`           | O4, O5    | Structured timestamped processing logs and stage-level measurements.                                                     |
+| `index.html`          | O1        | Browser registration, audio capture, WAV chunk generation, Socket.IO communication and chronological transcript sorting. |
+| `test_socket_load.py` | O5        | Concurrent virtual-user testing and client-side latency measurement.                                                     |
+
+[Space Reserved for Component Architecture Diagram — Insert Diagram Showing RoomManager, JobManager, WhisperPool, Translation and TTS Components]
+
+Figure 4.2: Concurrent Component Architecture of the System
+
+## **4.4 Interface Design: APIs, Events, Messages, File Formats and Errors**
+
+The system uses Socket.IO events and structured payloads to communicate between the browser client and the backend. The processing pipeline maintains metadata associated with each audio chunk throughout the transcription, translation, and speech synthesis stages.
+
+### **4.4.1 Input Audio Chunk Contract**
+
+The browser transmits an `audio_chunk` event containing the audio data and associated metadata.
+
+**Listing 4.1: Input Socket.IO Audio Chunk Payload**
+
+```
+{
+  "room_id": "main_room",
+  "chunk_number": 1,
+  "captured_at": "2026-11-26T10:30:00.100Z",
+  "elapsed_ms": 2000,
+  "audio_base64": "<base64-encoded PCM16 WAV>"
+}
+```
+
+The input payload contains the following fields:
+
+| Field          | Description                                               |
+| -------------- | --------------------------------------------------------- |
+| `room_id`      | Identifier of the communication room.                     |
+| `chunk_number` | Sequence number associated with the captured audio chunk. |
+| `captured_at`  | Timestamp representing the audio chunk capture time.      |
+| `elapsed_ms`   | Duration or elapsed time associated with the chunk.       |
+| `audio_base64` | Base64-encoded audio data transmitted to the backend.     |
+
+The backend associates incoming audio data with room and participant context before creating the processing job.
+
+### **4.4.2 Output Processing Contract**
+
+The system returns translated text, synthesized audio, and processing metadata through its Socket.IO result events.
+
+**Listing 4.2: Translated Chunk Output Payload**
+
+```
+{
+  "room_id": "main_room",
+  "sender_sid": "<socket_id>",
+  "sender_name": "Participant A",
+  "chunk_id": "<unique_chunk_id>",
+  "chunk_number": 1,
+  "captured_at": "2026-11-26T10:30:00.100Z",
+  "target_language": "te",
+  "transcript": "How are you?",
+  "translated_text": "మీరు ఎలా ఉన్నారు?",
+  "audio_base64": "<base64-encoded MP3>",
+  "timings_ms": {
+    "audio_conversion_ms": 75.4,
+    "whisper_transcription_ms": 1139.4
+  }
+}
+```
+
+The output payload retains the chunk-related metadata required for chronological presentation and participant routing.
+
+The translated text and generated audio are associated with the target language so that the browser can display the appropriate translated content and play the corresponding speech output.
+
+### **4.4.3 Interface Data Flow**
+
+The interface workflow consists of the following steps:
+
+1. The browser captures microphone audio.
+2. The browser generates an audio chunk and attaches metadata.
+3. The audio chunk is transmitted through Socket.IO.
+4. The backend validates and processes the payload.
+5. The backend creates an AudioJob with the relevant metadata and processing requirements.
+6. The job is dispatched through the bounded worker pool.
+7. The processing pipeline performs audio decoding and ASR.
+8. The translation component generates multilingual text.
+9. The TTS component generates concurrent speech outputs.
+10. The backend routes the results through Socket.IO.
+11. The browser updates the transcript display and handles audio playback.
+
+[Space Reserved for Sequence Diagram — Insert Browser, Socket.IO, JobManager, WhisperPool, OpenRouter and Edge TTS Sequence]
+
+Figure 4.3: End-to-End Audio Chunk Processing and Result Delivery Sequence
+
+### **4.4.4 Error Handling and Interface Timeouts**
+
+The system uses explicit timeout and error-handling mechanisms to prevent uncontrolled waiting.
+
+The principal mechanisms include:
+
+- Queue overflow handling through QueueFullError.
+- Stale-job expiration through configured queue-wait limits.
+- Typed exceptions for invalid or silent audio processing inputs.
+- Translation API connection and read timeouts.
+- Speech synthesis timeout configuration.
+- Individual language synthesis failure isolation.
+- Structured status and processing trace information.
+
+These mechanisms support controlled failure handling across the communication and processing interfaces.
+
+## **4.5 Data Architecture: Schema, Lifecycle, Consistency and Retention**
+
+The system uses a metadata-driven processing architecture in which each audio chunk is associated with its source participant, communication room, capture time, sequence information, and processing outputs.
+
+Rather than maintaining a persistent database for audio-processing data, the current implementation processes audio chunks and associated outputs through runtime memory and communication events.
+
+### **4.5.1 Logical Data Structure**
+
+The system's logical data structure consists of the following entities.
+
+**Room:** Represents the communication session in which participants exchange audio and translated results.
+
+**Participant:** Represents an individual user associated with a communication room and a target-language preference.
+
+**AudioChunk:** Represents a captured audio segment containing audio data and associated metadata.
+
+**AudioJob:** Represents an immutable processing job created from an audio chunk, including a snapshot of the required target languages and recipient socket identifiers.
+
+**Transcript:** Represents the text generated through automatic speech recognition for an audio chunk.
+
+**TranslationResult:** Represents the translated textual output associated with a transcript and target language.
+
+**LanguageResult:** Represents the speech synthesis result and associated processing status for a target language.
+
+**ProcessingTrace:** Represents structured timing, status, and error information associated with processing stages.
+
+### **4.5.2 Logical Data Relationships**
+
+The logical relationship between the entities can be represented as follows:
+
+- A room contains multiple participants.
+- A participant generates audio chunks.
+- An audio chunk is associated with its capture metadata and source participant.
+- An audio chunk is submitted as an AudioJob.
+- An AudioJob produces a transcript.
+- A transcript is translated into one or more target languages.
+- Each translation may produce a corresponding speech synthesis result.
+- Processing traces record timing and status information associated with the job and its processing stages.
+
+[Space Reserved for Logical Data Model / Entity Relationship Diagram]
+
+Figure 4.4: Logical Data Model of the Audio Processing and Translation System
+
+### **4.5.3 Data Lifecycle**
+
+The data lifecycle begins with browser microphone capture and ends with result delivery and runtime processing completion.
+
+The lifecycle consists of:
+
+1. Audio capture in the browser.
+2. Chunk generation and metadata association.
+3. Base64 encoding and transmission through Socket.IO.
+4. Backend payload processing and AudioJob creation.
+5. In-memory audio decoding.
+6. Speech recognition and transcript generation.
+7. Multilingual translation.
+8. Speech synthesis.
+9. Result routing and client-side presentation.
+10. Runtime processing completion and release of temporary processing resources.
+
+The implementation uses in-memory audio processing and does not persist the captured audio through a database or temporary WAV file in the processing pipeline.
+
+### **4.5.4 Data Consistency and Chronological Reconciliation**
+
+Concurrent processing may cause jobs to complete in a different order from the sequence in which audio was captured.
+
+To maintain chronological presentation, the browser client associates received transcript cards with chunk metadata and sorts them using capture timestamps and chunk sequence information.
+
+This mechanism addresses presentation-level chronological ordering. It does not currently perform acoustic reconciliation of repeated or split words across adjacent audio chunks.
+
+### **4.5.5 Data Retention and Privacy**
+
+The current architecture processes audio data in memory. Audio buffers are not stored in persistent databases or temporary WAV files as part of the implemented processing pipeline.
+
+The system uses external translation and speech synthesis services, and their processing is subject to the operational behaviour and data-handling policies of those services. The current project does not establish an independently verified retention policy for data handled by external providers.
+
+## **4.6 AI and Model Architecture**
+
+The AI processing architecture consists of local automatic speech recognition, external multilingual translation, and external speech synthesis.
+
+### **4.6.1 Automatic Speech Recognition**
+
+The system uses Whisper.cpp through pywhispercpp with the Whisper base model.
+
+Incoming audio is decoded using FFmpeg and converted into an appropriate audio representation. The WhisperPool manages pre-initialized model instances to support concurrent inference without unsafe access to shared C++ model state.
+
+The model is configured to process English speech in the current pipeline.
+
+### **4.6.2 Translation Architecture**
+
+The translation component uses GPT-4o-mini through the OpenRouter API.
+
+The system performs multilingual translation using a single structured JSON-mode request containing the source transcript and the required target languages.
+
+The translation prompt is designed to preserve:
+
+- Semantic meaning.
+- Names and entities.
+- Numerical information.
+- Conversational intent.
+- Conversational tone.
+
+The structured response enables the system to associate translations with their respective target languages and continue processing through the speech synthesis stage.
+
+### **4.6.3 Translation Model Selection**
+
+The translation model selection was based on comparative performance and API cost evaluation.
+
+The system evaluated Nex-N2.5-Pro and GPT-4o-mini using controlled translation benchmarks. GPT-4o-mini was selected for the current implementation due to its measured latency and cost advantages in the evaluated workloads.
+
+The quantitative comparison is presented in Chapter 7.
+
+### **4.6.4 Speech Synthesis Architecture**
+
+The speech synthesis component uses Microsoft Edge TTS through `edge-tts`.
+
+Translated text is submitted to the synthesis engine for the required target languages. The system executes the synthesis tasks concurrently using asynchronous execution and generates MP3 output.
+
+Individual language synthesis failures are isolated, allowing successful results for other languages to continue through the delivery pipeline.
+
+### **4.6.5 AI Processing Boundaries**
+
+The AI processing architecture is a cascaded system in which each processing stage operates on the output of the preceding stage.
+
+[Space Reserved for AI Processing Architecture Diagram — Insert ASR, Multilingual Translation and Concurrent TTS Pipeline]
+
+Figure 4.5: AI Processing Architecture of the Multilingual Speech System
+
+The current implementation does not incorporate a unified end-to-end speech-to-speech model. It uses separate components for transcription, translation, and speech synthesis.
+
+The system also does not currently implement acoustic overlap reconciliation across consecutive chunks. This is identified as a future architectural extension.
+
+## **4.7 Security Architecture: Secrets, Attack Surfaces, Logging and Privacy Controls**
+
+The security architecture focuses on controlled external API access, input handling, secret management, bounded communication payloads, processing timeouts, and error isolation.
+
+### **4.7.1 Secret Management**
+
+The OpenRouter API key is loaded through environment-based configuration using `.env` and environment variables.
+
+The API key is not intended to be embedded in frontend code or included in processing trace logs.
+
+### **4.7.2 Input and Payload Handling**
+
+The system limits Socket.IO payload buffers to 2 MiB.
+
+Incoming Base64 audio payloads and audio-processing inputs are handled through validation and controlled exception mechanisms. Invalid or silent audio inputs are handled through typed exceptions where applicable.
+
+### **4.7.3 External Service Boundaries**
+
+The translation and speech synthesis components communicate with external services.
+
+Explicit timeouts are configured to limit waiting time associated with these operations. The backend manages processing failures and partial synthesis outcomes through exception handling and status mechanisms.
+
+### **4.7.4 Logging and Trace Management**
+
+Structured tracing is implemented through `tracer.py`.
+
+The tracing component records processing-related information to support performance evaluation, error diagnosis, and operational analysis.
+
+Secret values are excluded from the intended trace logging process.
+
+### **4.7.5 Reliability Controls**
+
+The architecture incorporates bounded scheduling, stale-job expiration, explicit external-service timeouts, and partial failure isolation.
+
+These controls reduce the risk of indefinitely waiting jobs, excessive pending workload, and individual processing failures interrupting unrelated operations.
+
+The current implementation does not constitute a complete production security assessment. Formal penetration testing, comprehensive threat-model validation, and production deployment security evaluation remain outside the demonstrated evidence.
+
+## **4.8 Deployment Topology, Capacity, Scaling, Resilience and Observability**
+
+### **4.8.1 Deployment Topology**
+
+The system operates through a browser-based client connected to a Python Flask-SocketIO backend.
+
+The backend coordinates room management, job scheduling, audio decoding, speech recognition, translation, speech synthesis, and result delivery.
+
+The speech recognition model executes locally within the backend environment, while multilingual translation and speech synthesis rely on external services.
+
+[Space Reserved for Deployment Topology Diagram — Insert Client, Backend Runtime, Local Whisper Model, OpenRouter and Edge TTS]
+
+Figure 4.6: Deployment Topology of the Multilingual Call Transcription System
+
+### **4.8.2 Capacity Assumptions**
+
+The current architecture uses the following principal capacity and runtime configurations:
+
+| Parameter                  | Configuration                                                           |
+| -------------------------- | ----------------------------------------------------------------------- |
+| Worker threads             | 4                                                                       |
+| Bounded queue capacity     | 32 jobs                                                                 |
+| Queue expiration threshold | 6.0 seconds                                                             |
+| Whisper model              | Whisper base                                                            |
+| Whisper instances          | Configured through environment variables; baseline configuration uses 1 |
+| Audio chunk duration       | Approximately 2 seconds                                                 |
+| Socket.IO payload buffer   | 2 MiB                                                                   |
+| OpenRouter connect timeout | 3.0 seconds                                                             |
+| OpenRouter read timeout    | 15.0 seconds                                                            |
+| Edge TTS timeout           | 10.0 seconds                                                            |
+
+These configurations establish the current operational baseline. The system's practical capacity is dependent on the computational resources available, external API response times, queue workload, and audio-processing performance.
+
+### **4.8.3 Scaling Considerations**
+
+The bounded worker architecture supports concurrent processing of independent audio chunks.
+
+However, the current system's processing capacity is constrained by CPU-based Whisper inference, queue waiting time, external API latency, and the available runtime resources.
+
+The current concurrent load-test evidence establishes a four-user baseline. Further evaluation involving eight to sixteen participants is required before claiming scalability at those participant levels.
+
+### **4.8.4 Resilience and Failure Handling**
+
+The architecture incorporates several resilience mechanisms:
+
+- Bounded job scheduling.
+- Queue overflow handling.
+- Stale-job expiration.
+- Typed audio-processing exceptions.
+- External API timeouts.
+- Concurrent TTS failure isolation.
+- Structured processing traces.
+
+These mechanisms support controlled handling of workload overload and partial failures within the current prototype.
+
+### **4.8.5 Observability**
+
+The system uses structured tracing to record stage-level processing information.
+
+The recorded information supports analysis of queue wait time, audio conversion, ASR waiting, transcription, translation, speech synthesis, and overall processing outcomes.
+
+Observability is used primarily for engineering evaluation and performance analysis within the current implementation.
+
+## **4.9 Architecture Decision Records and As-Built Engineering Decisions**
+
+The architecture was refined through engineering decisions intended to address concurrency, audio processing, model safety, contextual translation, and processing efficiency.
+
+### **ADR-01: Speaker Stream Isolation**
+
+**Decision:** Process each participant's audio independently rather than mixing audio streams before speech recognition.
+
+**Alternatives considered:** Pre-ASR audio mixing versus independent per-speaker AudioJobs.
+
+**Rationale:** Independent audio processing preserves speaker attribution, timestamps, and participant-specific processing information. It also prevents the mixing of overlapping voices from different participants before ASR.
+
+### **ADR-02: Concurrency Control**
+
+**Decision:** Use a bounded JobManager with four worker threads, a queue capacity of 32 jobs, and a six-second stale-job threshold.
+
+**Alternatives considered:** Global model-lock serialization, unbounded worker execution, and bounded concurrent scheduling.
+
+**Rationale:** Bounded concurrent scheduling reduces unnecessary serialization while controlling pending workload and preventing outdated audio chunks from occupying processing resources indefinitely.
+
+### **ADR-03: Whisper Thread Safety**
+
+**Decision:** Use a thread-safe WhisperPool containing pre-initialized WhisperModel instances.
+
+**Alternatives considered:** Shared model execution without a lock, per-chunk model loading, and pooled model instances.
+
+**Rationale:** The pool prevents unsafe concurrent access to C++ model state while avoiding the repeated initialization overhead associated with loading a model for every processing job.
+
+### **ADR-04: Audio Preprocessing**
+
+**Decision:** Use in-memory FFmpeg pipes for audio conversion.
+
+**Alternatives considered:** Temporary WAV files and in-memory FFmpeg processing.
+
+**Rationale:** In-memory audio conversion avoids temporary file I/O and supports the system's transient audio-processing workflow.
+
+### **ADR-05: Contextual Translation and Concurrent TTS**
+
+**Decision:** Use a single structured multilingual translation request followed by concurrent Edge TTS synthesis.
+
+**Alternatives considered:** Per-language translation requests with sequential synthesis versus structured multilingual translation followed by concurrent synthesis.
+
+**Rationale:** A single structured translation request reduces the number of translation requests required for the target-language set, while concurrent synthesis reduces the need to wait for individual language audio outputs sequentially.
+
+**Table 4.2: Architecture Decision Records**
+
+| ADR ID | Decision                 | Alternatives Considered                                                                      | Selected Approach and Rationale                                                                 |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ADR-01 | Speaker Stream Isolation | Pre-ASR audio mixing versus independent audio processing                                     | Independent speaker AudioJobs preserve speaker attribution and prevent audio mixing before ASR. |
+| ADR-02 | Concurrency Control      | Global model lock, unbounded threads and bounded JobManager                                  | Bounded JobManager with four workers, queue capacity 32 and six-second expiration.              |
+| ADR-03 | Whisper Thread Safety    | Shared model without locking, per-job loading and model pooling                              | Thread-safe WhisperPool using pre-initialized model instances.                                  |
+| ADR-04 | Audio Preprocessing      | Temporary WAV files versus in-memory FFmpeg pipes                                            | In-memory FFmpeg processing to avoid temporary file I/O.                                        |
+| ADR-05 | Translation and TTS      | Per-language translation and sequential TTS versus structured translation and concurrent TTS | Single JSON-mode multilingual translation request followed by concurrent Edge TTS execution.    |
+
+### **4.9.1 As-Built Changes and Future Architectural Extensions**
+
+The architecture evolved from a serialized processing baseline into a bounded concurrent system.
+
+The initial processing approach relied on serialized model access, which limited concurrency. The current architecture introduces independent AudioJobs, a bounded JobManager, a WhisperPool, structured multilingual translation, and concurrent speech synthesis.
+
+The current implementation also incorporates chronological transcript sorting through capture timestamps and chunk sequence metadata.
+
+The following architectural extensions remain pending:
+
+- Acoustic overlap reconciliation between consecutive audio chunks.
+- Further performance optimization to achieve the latency target.
+- Broader scalability validation involving eight to sixteen concurrent participants.
+- Additional operational and security validation suitable for deployment beyond the current prototype.
+
+The architecture therefore represents the currently implemented engineering system and its documented next-stage extensions.
+

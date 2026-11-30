@@ -1,0 +1,302 @@
+# **CHAPTER 7**
+
+# **RESULTS, PERFORMANCE EVALUATION AND DISCUSSION**
+
+## **7.1 Experimental Environment and Hardware Baseline**
+
+The system was evaluated using a local development environment to assess translation model performance, end-to-end processing latency, concurrent request handling, and processing-stage behaviour.
+
+The experimental environment consisted of an HP Pavilion 15-eg2082TU laptop running Windows 11 Home 64-bit with Wi-Fi 6 connectivity. The machine was powered by a 12th Generation Intel Core i5-1240P processor with four Performance cores, eight Efficiency cores, twelve physical cores, sixteen logical processors, and 12 MB of L3 cache.
+
+The system had 16 GB of RAM, with approximately 3.48 GB available during the concurrent load test. Whisper.cpp using the Whisper base model was executed on the CPU.
+
+[Space Reserved for Experimental Setup Photograph or Hardware and Software Configuration Diagram]
+
+Figure 7.1: Experimental Hardware and Software Environment
+
+**Table 7.1: Experimental Environment**
+
+| Parameter                      | Configuration                        |
+| ------------------------------ | ------------------------------------ |
+| Device                         | HP Pavilion 15-eg2082TU              |
+| Operating system               | Windows 11 Home, 64-bit              |
+| Processor                      | Intel Core i5-1240P, 12th Generation |
+| Performance cores              | 4                                    |
+| Efficiency cores               | 8                                    |
+| Physical cores                 | 12                                   |
+| Logical processors             | 16                                   |
+| L3 cache                       | 12 MB                                |
+| Installed RAM                  | 16 GB                                |
+| Available RAM during load test | Approximately 3.48 GB                |
+| Network                        | Wi-Fi 6                              |
+| Speech recognition             | Whisper.cpp base                     |
+| Inference hardware             | CPU                                  |
+
+## **7.2 Translation Model Benchmark: Nex-N2.5-Pro vs. GPT-4o-mini**
+
+### **7.2.1 Benchmark Methodology**
+
+A controlled nine-run alternating benchmark was conducted using the OpenRouter API to compare Nex-N2.5-Pro and GPT-4o-mini.
+
+The benchmark used the fixed input sentence:
+
+*“Hello everyone. Welcome to our meeting.”*
+
+The benchmark was conducted at a temperature setting of 0.2. The comparative evaluation included single-target Malayalam translation and four-target multilingual translation involving Malayalam, Telugu, Tamil, and Hindi.
+
+The evaluation measured mean latency, median latency, standard deviation, and total API cost across the nine runs.
+
+The benchmark recorded 18 successful HTTP responses out of 18 requests.
+
+### **7.2.2 Single-Target Translation Results**
+
+The single-target benchmark evaluated Malayalam translation across nine runs.
+
+**Table 7.2: Single-Target Malayalam Translation Benchmark**
+
+| Metric                 | Nex-N2.5-Pro | GPT-4o-mini |
+| ---------------------- | ------------ | ----------- |
+| Mean latency           | 3,921.23 ms  | 2,033.93 ms |
+| Median latency         | 3,631.02 ms  | 1,989.30 ms |
+| Standard deviation     | 1,309.96 ms  | 611.31 ms   |
+| Total API cost, 9 runs | $0.00040218  | $0.00030285 |
+
+GPT-4o-mini demonstrated a 48.13% reduction in mean translation latency compared with Nex-N2.5-Pro in the single-target benchmark. The median latency was reduced by 45.21%, while the standard deviation decreased by 53.33%.
+
+The total API cost for the nine single-target requests decreased by 24.70%.
+
+### **7.2.3 Four-Target Multilingual Translation Results**
+
+The four-target benchmark evaluated simultaneous translation requests involving Malayalam, Telugu, Tamil, and Hindi.
+
+**Table 7.3: Four-Target Translation Benchmark**
+
+| Metric                 | Nex-N2.5-Pro | GPT-4o-mini |
+| ---------------------- | ------------ | ----------- |
+| Mean latency           | 11,728.71 ms | 3,120.67 ms |
+| Median latency         | 10,587.77 ms | 3,125.63 ms |
+| Standard deviation     | 2,310.43 ms  | 306.59 ms   |
+| Total API cost, 9 runs | $0.00117344  | $0.00069270 |
+
+GPT-4o-mini achieved a mean translation latency of 3,120.67 ms compared with 11,728.71 ms for Nex-N2.5-Pro.
+
+The observed mean latency reduction was 73.39%.
+
+The median latency decreased by 70.48%, and the standard deviation decreased by 86.73%. The total API cost across nine four-target requests decreased by 41.00%.
+
+0 ms3.5K ms7K ms10.5K ms14K msNex-N2.5-ProGPT-4o-mini
+
+Figure 7.2: Comparison of Mean Four-Target Translation Latency
+
+The benchmark results supported the selection of GPT-4o-mini as the default translation model for the integrated system. The model provided lower measured latency and lower measured API cost for the evaluated workload.
+
+### **7.2.4 Translation Cost Comparison**
+
+The total API cost for the nine four-target requests was $0.00117344 using Nex-N2.5-Pro and $0.00069270 using GPT-4o-mini.
+
+The measured cost reduction was 41.00%.
+
+$0$0.00035$0.0007$0.00105$0.0014Nex-N2.5-ProGPT-4o-mini
+
+Figure 7.3: Total API Cost Comparison for Nine Four-Target Translation Requests
+
+The results indicate that the selected model improved both latency and cost efficiency under the controlled benchmark conditions. These measurements are specific to the evaluated workload and should not be interpreted as universal performance characteristics of the models.
+
+## **7.3 Sequential Pipeline Latency Evaluation**
+
+### **7.3.1 Baseline and Optimized Pipeline**
+
+Sequential pipeline evaluation was conducted using Telugu translation workloads to compare the measured processing latency before and after the architectural optimization.
+
+The measurements included server-side pipeline latency and client-side latency.
+
+**Table 7.4: Sequential Pipeline Latency Comparison**
+
+| Metric                  | Baseline    | Optimized   | Reduction |
+| ----------------------- | ----------- | ----------- | --------- |
+| Server pipeline latency | 4,290.02 ms | 3,434.40 ms | 19.94%    |
+| Client latency          | 4,322.09 ms | 3,466.32 ms | 19.80%    |
+
+The optimized server pipeline reduced the measured processing latency from 4,290.02 ms to 3,434.40 ms, corresponding to a reduction of approximately 19.94%.
+
+Client latency decreased from 4,322.09 ms to 3,466.32 ms, representing a reduction of approximately 19.80%.
+
+These results indicate an improvement in the measured sequential processing baseline following the architectural changes.
+
+0 ms1.5K ms3K ms4.5K ms6K msBaselineOptimized
+
+Figure 7.4: Server Pipeline Latency Before and After Optimization
+
+The reduction was achieved within the evaluated configuration and does not establish that the system has achieved its intended latency target of less than 2,000 ms.
+
+## **7.4 Concurrent Load-Test Evaluation**
+
+### **7.4.1 Workload Configuration**
+
+A concurrent load test was conducted on 26 November 2026 using the `test_socket_load.py` test harness.
+
+The test consisted of four virtual users, with each user submitting two requests, resulting in a total of eight requests. The workload covered English, Telugu, Hindi, and Tamil.
+
+The test was designed to evaluate concurrent request handling, processing completion, queue waiting, client latency, and stale-job expiration behaviour.
+
+### **7.4.2 Load-Test Results**
+
+**Table 7.5: Concurrent Load-Test Performance Results**
+
+| Metric                           | Observed Value    |
+| -------------------------------- | ----------------- |
+| Virtual users                    | 4                 |
+| Requests per user                | 2                 |
+| Total requests                   | 8                 |
+| Completed requests               | 7                 |
+| Expired requests                 | 1                 |
+| Completion rate                  | 87.5%             |
+| Mean client latency              | 7,174 ms          |
+| Median client latency            | 7,297 ms          |
+| Minimum latency                  | 4,609 ms          |
+| Maximum latency                  | 10,063 ms         |
+| Successful throughput            | 0.644 requests/s  |
+| Successful throughput per minute | 38.7 requests/min |
+| Queue wait of expired job        | 7,187.82 ms       |
+| Burst duration                   | 10.862 seconds    |
+
+02468CompletedExpired
+
+Figure 7.5: Completed and Expired Requests During Concurrent Load Testing
+
+The test achieved a completion rate of 87.5%, with seven requests completed and one request expired.
+
+The mean client latency was 7,174 ms, while the median was 7,297 ms. The successful throughput was approximately 0.644 requests per second during the evaluated workload.
+
+The expired job waited approximately 7,187.82 ms before expiration handling. The server remained operational during the burst.
+
+### **7.4.3 Concurrent Processing Behaviour**
+
+The concurrent test demonstrated that the system could process multiple audio requests through the bounded worker architecture.
+
+The test also demonstrated the behaviour of the stale-job handling mechanism under queue waiting conditions.
+
+The results establish an initial concurrent processing baseline for four virtual users. However, the test does not establish scalability under larger workloads or guarantee consistent performance for different network conditions, audio inputs, or external-service response times.
+
+## **7.5 Processing-Stage Latency Analysis**
+
+### **7.5.1 Stage-Level Measurements**
+
+The concurrent workload was instrumented to measure latency across the major processing stages.
+
+The measurements included queue waiting, audio decoding, WhisperPool waiting, Whisper transcription, translation, speech synthesis, and residual transport or processing overhead.
+
+**Table 7.6: Stage-Level Latency During Concurrent Processing**
+
+| Processing Stage                | Measured Latency |
+| ------------------------------- | ---------------- |
+| JobManager queue wait           | 2,152.63 ms      |
+| FFmpeg conversion               | 75.42 ms         |
+| WhisperPool waiting             | 1,253.97 ms      |
+| Whisper transcription           | 1,139.44 ms      |
+| OpenRouter translation          | 1,507.40 ms      |
+| Concurrent TTS                  | 988.54 ms        |
+| Residual transport and overhead | 56.62 ms         |
+
+0 ms600 ms1.2K ms1.8K ms2.4K msQueue WaitFFmpegWhisperPool WaitWhisper ASRTranslationConcurrent TTSResidual
+
+Figure 7.6: Processing-Stage Latency Breakdown Under Concurrent Workload
+
+### **7.5.2 Queue Waiting and ASR Contention**
+
+Queue waiting and Whisper-related processing were identified as significant contributors to the observed latency.
+
+The measured queue waiting time was 2,152.63 ms. WhisperPool waiting contributed 1,253.97 ms, while Whisper transcription contributed 1,139.44 ms.
+
+These measurements indicate that the scheduling and ASR stages represent important optimization opportunities.
+
+The bounded worker pool provides controlled concurrency, but concurrent access to the speech recognition resources can introduce waiting time when processing demand exceeds the immediately available capacity.
+
+### **7.5.3 Translation and TTS Contributions**
+
+Translation contributed 1,507.40 ms to the measured concurrent stage breakdown.
+
+Concurrent TTS contributed 988.54 ms.
+
+The measurements indicate that the external translation and speech synthesis stages remain relevant contributors to end-to-end latency, even after the translation model selection and concurrent synthesis optimizations.
+
+### **7.5.4 Audio Conversion and Residual Overhead**
+
+FFmpeg audio conversion contributed 75.42 ms, while residual transport and overhead contributed 56.62 ms in the measured stage breakdown.
+
+These values were relatively small compared with the queue waiting, ASR-related, and translation stages in the observed workload.
+
+This indicates that further optimization efforts should prioritize the major latency contributors rather than focusing exclusively on the audio conversion stage.
+
+## **7.6 Logging Optimization: Preliminary Estimate**
+
+Synchronous file logging was identified as a potential contributor to concurrent processing latency.
+
+The project report records an estimated reduction in mean concurrent client latency from 7,174 ms to approximately 5,596 ms after disabling synchronous file logging, corresponding to an estimated reduction of approximately 22.0%.
+
+This is a preliminary estimate, not a reproducibly validated benchmark result.
+
+The estimated improvement suggests that synchronous logging may introduce processing overhead under concurrent workloads. However, the reduced latency value has not been established through a sufficiently documented repeated comparative experiment.
+
+The 5,596 ms figure is therefore treated as an optimization estimate rather than a confirmed measured performance result.
+
+Future evaluation should compare logging configurations under identical workload conditions, including repeated runs, consistent system state, and complete stage-level instrumentation.
+
+## **7.7 Comparative Discussion of Results**
+
+The experimental results demonstrate improvements in translation latency, translation cost, and sequential pipeline performance following the architectural and model-selection changes.
+
+The concurrent evaluation established a baseline for processing multiple audio requests simultaneously and identified queue waiting and ASR contention as major contributors to the observed latency.
+
+**Table 7.7: Consolidated Performance Findings**
+
+| Evaluation                   | Key Finding                                    | Interpretation                                                        |
+| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
+| Single-target translation    | 48.13% mean latency reduction with GPT-4o-mini | Improved latency in the evaluated Malayalam workload.                 |
+| Four-target translation      | 73.39% mean latency reduction                  | Improved multilingual translation latency in the evaluated benchmark. |
+| Four-target translation cost | 41.00% reduction                               | Lower measured API cost for the benchmark workload.                   |
+| Sequential server pipeline   | 19.94% latency reduction                       | Improved measured server-side pipeline baseline.                      |
+| Sequential client latency    | 19.80% latency reduction                       | Improved measured client-side baseline.                               |
+| Concurrent completion        | 7 of 8 requests completed                      | 87.5% completion under the four-user workload.                        |
+| Concurrent mean latency      | 7,174 ms                                       | Baseline latency remains above the intended target.                   |
+| Queue waiting                | 2,152.63 ms stage measurement                  | Scheduling delay is an optimization opportunity.                      |
+| WhisperPool waiting and ASR  | 1,253.97 ms and 1,139.44 ms                    | ASR resource contention and inference contribute substantially.       |
+| Concurrent TTS               | 988.54 ms stage measurement                    | Concurrent synthesis remains a latency contributor.                   |
+| Logging optimization         | Estimated 5,596 ms                             | Preliminary estimate requiring reproducible validation.               |
+
+The findings support the engineering decisions made during the implementation, particularly the selection of GPT-4o-mini, the bounded scheduling architecture, pooled speech recognition resources, in-memory audio processing, and concurrent speech synthesis.
+
+The results also demonstrate that the current implementation is not yet sufficient to meet the project's intended end-to-end latency and scalability targets.
+
+## **7.8 Limitations of the Experimental Evaluation**
+
+The experimental evaluation establishes the current system's performance baseline but has several limitations.
+
+**Limited concurrent workload:** The concurrent evaluation was performed using four virtual users. Larger workloads involving eight, twelve, and sixteen participants have not yet been validated.
+
+**Latency target not achieved:** The observed concurrent mean client latency was 7,174 ms, which remains above the intended latency target of less than 2,000 ms.
+
+**CPU-based ASR:** Whisper base was executed on CPU. GPU-backed ASR acceleration and multi-instance ASR scaling remain future optimization possibilities.
+
+**Limited multilingual quality evaluation:** Although eleven language codes are configured, comprehensive translation quality evaluation across all eleven languages using formal metrics has not been completed.
+
+**Overlap reconciliation:** Acoustic overlap reconciliation across consecutive chunks remains unimplemented. The current system preserves participant stream isolation and chronological chunk ordering, but does not yet perform acoustic boundary merging.
+
+**Logging optimization evidence:** The estimated improvement after disabling synchronous file logging requires reproducible validation.
+
+**External service variability:** Translation and speech synthesis rely on external services whose latency and availability may vary according to network conditions, service load, and operational circumstances.
+
+## **7.9 Results Summary**
+
+The evaluation demonstrated the functional and performance characteristics of the implemented multilingual transcription and translation system.
+
+The controlled translation benchmarks demonstrated that GPT-4o-mini achieved a 73.39% reduction in four-target mean translation latency and a 41.00% reduction in API cost compared with Nex-N2.5-Pro under the evaluated workload.
+
+The sequential pipeline evaluation demonstrated approximately 19.94% reduction in server pipeline latency and 19.80% reduction in client latency.
+
+The four-user concurrent test achieved an 87.5% request completion rate, with a mean client latency of 7,174 ms and one expired request.
+
+Stage-level instrumentation identified queue waiting, WhisperPool waiting, Whisper inference, and translation as important contributors to processing latency.
+
+The results provide an evidence-based foundation for the next engineering stage, which focuses on reducing latency, extending concurrency, and implementing acoustic overlap reconciliation.
+
