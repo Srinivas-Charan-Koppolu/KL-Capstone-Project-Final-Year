@@ -1,9 +1,10 @@
 import json
 import time
 import requests
+import os   
 
 
-OPENROUTER_API_KEY = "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"
+# Add key
 
 OPENROUTER_MODEL = "nex-agi/nex-n2.5-pro"
 OPENROUTER_MODEL = "openai/gpt-4o-mini"

@@ -21,7 +21,7 @@ class Config:
     SAMPLE_RATE = 16000
     WHISPER_MODEL = os.getenv("WHISPER_MODEL", "base")
 
-    OPENROUTER_API_KEY = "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"
+        # Add key
     OPENROUTER_MODEL = os.getenv(
         "OPENROUTER_MODEL",
         "nex-agi/nex-n2.5-pro"
