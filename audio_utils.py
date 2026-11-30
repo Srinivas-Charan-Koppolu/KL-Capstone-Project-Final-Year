@@ -4,21 +4,30 @@ import subprocess
 import numpy as np
 
 
-def decode_audio(audio_bytes):
+# Audio configuration
+SAMPLE_RATE = 16_000
+CHANNELS = 1
+PCM_DTYPE = np.int16
+PCM_NORMALIZATION_FACTOR = 32_768.0
+FFMPEG_TIMEOUT = 30
+
+
+def decode_audio(audio_bytes: bytes) -> np.ndarray:
     """
-    Convert incoming audio bytes into a Whisper-compatible waveform.
+    Decode audio bytes into a Whisper-compatible waveform.
 
-    Input:
-        audio_bytes: Raw audio data (WebM, WAV, MP3, etc.)
+    Supports audio formats recognized by FFmpeg (WebM, WAV, MP3, etc.).
 
-    Output:
-        NumPy float32 waveform, mono, 16 kHz.
+    Args:
+        audio_bytes: Raw encoded audio bytes.
+
+    Returns:
+        A mono, 16 kHz, normalized float32 NumPy waveform.
 
     Raises:
-        ValueError: If audio is empty or cannot be decoded.
-        RuntimeError: If FFmpeg fails.
+        ValueError: If the input is empty or audio decoding fails.
+        RuntimeError: If FFmpeg is unavailable or conversion fails.
     """
-
     if not audio_bytes:
         raise ValueError("Received empty audio data.")
 
@@ -29,23 +38,24 @@ def decode_audio(audio_bytes):
         "-i", "pipe:0",
         "-f", "s16le",
         "-acodec", "pcm_s16le",
-        "-ac", "1",
-        "-ar", "16000",
-        "pipe:1"
+        "-ac", str(CHANNELS),
+        "-ar", str(SAMPLE_RATE),
+        "pipe:1",
     ]
 
     try:
         result = subprocess.run(
             command,
             input=audio_bytes,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=False,
-            timeout=30
+            timeout=FFMPEG_TIMEOUT,
         )
 
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("FFmpeg audio conversion timed out.") from exc
+        raise RuntimeError(
+            "FFmpeg audio conversion timed out."
+        ) from exc
 
     except FileNotFoundError as exc:
         raise RuntimeError(
@@ -54,22 +64,24 @@ def decode_audio(audio_bytes):
 
     if result.returncode != 0:
         error_message = result.stderr.decode(
-            "utf-8", errors="replace"
-        )
+            "utf-8",
+            errors="replace",
+        ).strip()
 
-        raise ValueError(
-            f"Audio decoding failed: {error_message}"
+        raise RuntimeError(
+            f"FFmpeg audio conversion failed: {error_message}"
         )
 
     if not result.stdout:
         raise ValueError("FFmpeg produced empty audio output.")
 
-    # Convert 16-bit PCM into normalized float32 samples.
-    audio = np.frombuffer(result.stdout, dtype=np.int16)
+    # Convert raw PCM bytes into normalized float32 samples.
+    audio = np.frombuffer(
+        result.stdout,
+        dtype=PCM_DTYPE,
+    )
 
     if audio.size == 0:
         raise ValueError("Decoded audio contains no samples.")
 
-    audio = audio.astype(np.float32) / 32768.0
-
-    return audio
+    return audio.astype(np.float32) / PCM_NORMALIZATION_FACTOR
